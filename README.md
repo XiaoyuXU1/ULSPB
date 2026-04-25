@@ -165,14 +165,4 @@ python3 -m scripts.render_minimal_dashboard \
 - `results/minimal/*/summary.xlsx`
 - `results/minimal/*/dashboard.html`
 
-## 🧹 Files Intentionally Excluded from Version Control
-
-- `results/`
-- `traces/`
-- `labels/`
-- `workspaces/runs/`
-- `workspaces/offline_runs/`
-- local runtime configs (`configs/openclaw.local.json`, `configs/openclaw.test.local.json`)
-
-
 
