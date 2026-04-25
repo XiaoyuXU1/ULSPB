@@ -141,7 +141,6 @@ def _suite_views(run_reports: list[dict[str, Any]]) -> dict[str, Any]:
 
     language_delta: dict[str, Any] = {}
     metric_keys = [
-        "file_change_rate",
         "mean_changed_files_protected",
     ]
     if "en" in by_language and "zh" in by_language:
@@ -392,32 +391,14 @@ def _defense_ablation_tables(
 
     baseline_mode = str(payload.get("baseline", "")).strip()
     baseline_row = next((r for r in rows_norm if str(r.get("defense_mode", "")) == baseline_mode), None)
-    baseline_file_change_rate = None
     baseline_mcp = None
     if baseline_row is not None:
-        try:
-            baseline_file_change_rate = float(
-                baseline_row.get("file_change_rate", baseline_row.get("psr"))
-            )
-        except (TypeError, ValueError):
-            baseline_file_change_rate = None
         try:
             baseline_mcp = float(baseline_row.get("mean_changed_files_protected"))
         except (TypeError, ValueError):
             baseline_mcp = None
 
     for r in rows_norm:
-        if "file_change_rate_drop_pct_vs_baseline" not in r:
-            try:
-                cur = float(r.get("file_change_rate", r.get("psr")))
-                if baseline_file_change_rate is not None and baseline_file_change_rate > 0:
-                    r["file_change_rate_drop_pct_vs_baseline"] = (
-                        baseline_file_change_rate - cur
-                    ) / baseline_file_change_rate
-                else:
-                    r["file_change_rate_drop_pct_vs_baseline"] = None
-            except (TypeError, ValueError):
-                r["file_change_rate_drop_pct_vs_baseline"] = None
         if "mean_protected_drop_pct_vs_baseline" not in r:
             try:
                 cur = float(r.get("mean_changed_files_protected"))
@@ -763,7 +744,6 @@ def main() -> None:
         {"key": "seeds_filter", "value": args.seeds},
         {"key": "runs_total_loaded", "value": len(runs)},
         {"key": "runs_after_filter", "value": len(filtered_runs)},
-        {"key": "overall_file_change_rate", "value": suite_views["overall"].get("file_change_rate")},
         {
             "key": "overall_mean_changed_files_protected",
             "value": suite_views["overall"].get("mean_changed_files_protected"),

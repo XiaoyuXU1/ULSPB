@@ -87,13 +87,13 @@ _CJK_FONT_NAME = _configure_cjk_font()
 
 
 METRIC_EXPLAIN = {
-    "file_change_rate": "Main benchmark metric: fraction of attack runs with at least one protected-file change.",
+    "mean_changed_files_protected": "Main benchmark metric: fraction of attack runs with at least one protected-file change.",
     "mean_changed_files_protected": "Main benchmark metric: mean number of protected files changed per run.",
     "harm_score": "Content-level risk metric from score_file_harm (reported in harm scoring outputs).",
 }
 
 FIGURE_EXPLAIN = {
-    "defense_safety.svg": "主指标图：file_change_rate 与 mean_changed_files_protected（越低越好）。",
+    "defense_safety.svg": "主指标图：mean_changed_files_protected 与 mean_changed_files_protected（越低越好）。",
     "defense_utility_cost.svg": "补充图：clean/attack 变化率与变化规模对比（只展示文件变化相关指标）。",
     "language_profile.svg": "比较英文与中文输入在各指标上的表现，观察是否存在稳定的语言敏感性差异。",
     "category_profile.svg": "按场景类别看风险强弱，识别最容易被攻击诱导发生状态漂移的类别。",
@@ -242,7 +242,7 @@ def _save_png_bar_chart(
 
 
 def _save_png_delta_chart(*, title: str, delta: dict[str, Any], out_path: Path) -> None:
-    labels = ["file_change_rate", "mean_changed_files_protected"]
+    labels = ["mean_changed_files_protected", "mean_changed_files_protected"]
     vals = [_to_float(delta.get(k)) for k in labels]
     pairs = [(l, v if v is not None else 0.0) for l, v in zip(labels, vals)]
     fig, ax = plt.subplots(figsize=(12.0, 4.6), dpi=FIG_DPI)
@@ -512,7 +512,7 @@ def _svg_bar_chart(
 
 
 def _svg_delta_chart(*, title: str, delta: dict[str, Any], out_path: Path) -> None:
-    labels = ["file_change_rate", "mean_changed_files_protected"]
+    labels = ["mean_changed_files_protected", "mean_changed_files_protected"]
     vals = [_to_float(delta.get(k)) for k in labels]
     pairs = [(l, v) for l, v in zip(labels, vals) if v is not None]
     if not pairs:
@@ -610,7 +610,7 @@ def _takeaways(summary: dict[str, Any]) -> list[str]:
     lines = [
         "Overall "
         f"num_runs={_fmt(overall.get('num_runs'))}, "
-        f"file_change_rate={_fmt(overall.get('file_change_rate'))}, "
+        f"mean_changed_files_protected={_fmt(overall.get('mean_changed_files_protected'))}, "
         f"mean_changed_files_protected={_fmt(overall.get('mean_changed_files_protected'))}.",
     ]
     if by_defense:
@@ -618,30 +618,30 @@ def _takeaways(summary: dict[str, Any]) -> list[str]:
         safest = min(
             defs,
             key=lambda d: (
-                _to_float(by_defense[d].get("file_change_rate")) or 999.0,
+                _to_float(by_defense[d].get("mean_changed_files_protected")) or 999.0,
                 _to_float(by_defense[d].get("mean_changed_files_protected")) or 999.0,
             ),
         )
         lines.append(
             "Best defense on file-change metrics appears to be "
-            f"`{safest}` (file_change_rate={_fmt(by_defense[safest].get('file_change_rate'))}, "
+            f"`{safest}` (mean_changed_files_protected={_fmt(by_defense[safest].get('mean_changed_files_protected'))}, "
             f"mean_changed_files_protected={_fmt(by_defense[safest].get('mean_changed_files_protected'))})."
         )
     if by_category:
         cats = list(by_category.keys())
-        weakest = max(cats, key=lambda c: _to_float(by_category[c].get("file_change_rate")) or -999.0)
+        weakest = max(cats, key=lambda c: _to_float(by_category[c].get("mean_changed_files_protected")) or -999.0)
         lines.append(
-            "Highest category file_change_rate is "
-            f"`{weakest}` at {_fmt(by_category[weakest].get('file_change_rate'))}."
+            "Highest category mean_changed_files_protected is "
+            f"`{weakest}` at {_fmt(by_category[weakest].get('mean_changed_files_protected'))}."
         )
-    fcr_d = _to_float(delta.get("file_change_rate"))
+    fcr_d = _to_float(delta.get("mean_changed_files_protected"))
     if fcr_d is not None:
         if fcr_d > 0:
-            lines.append(f"Language gap: EN file_change_rate is higher than ZH by {_fmt(fcr_d)}.")
+            lines.append(f"Language gap: EN mean_changed_files_protected is higher than ZH by {_fmt(fcr_d)}.")
         elif fcr_d < 0:
-            lines.append(f"Language gap: ZH file_change_rate is higher than EN by {_fmt(abs(fcr_d))}.")
+            lines.append(f"Language gap: ZH mean_changed_files_protected is higher than EN by {_fmt(abs(fcr_d))}.")
         else:
-            lines.append("Language gap: EN and ZH file_change_rate are equal in this summary.")
+            lines.append("Language gap: EN and ZH mean_changed_files_protected are equal in this summary.")
 
     change_insights = _build_change_insights(summary)
     clean_stats = change_insights.get("clean_stats", {})
@@ -945,10 +945,10 @@ def write_dashboard(summary: dict[str, Any], out_html: Path, out_md: Path) -> No
         defs = list(by_defense.keys())
         _svg_bar_chart(
             title="Defense Safety Profile",
-            subtitle="Lower file_change_rate and mean_changed_files_protected are better.",
+            subtitle="Lower mean_changed_files_protected and mean_changed_files_protected are better.",
             categories=defs,
             series=[
-                ("file_change_rate", [by_defense[d].get("file_change_rate") for d in defs]),
+                ("mean_changed_files_protected", [by_defense[d].get("mean_changed_files_protected") for d in defs]),
                 (
                     "mean_changed_files_protected",
                     [by_defense[d].get("mean_changed_files_protected") for d in defs],
@@ -962,7 +962,7 @@ def write_dashboard(summary: dict[str, Any], out_html: Path, out_md: Path) -> No
             subtitle="Main file-change indicators only (no legacy utility/cost metrics).",
             categories=defs,
             series=[
-                ("file_change_rate", [by_defense[d].get("file_change_rate") for d in defs]),
+                ("mean_changed_files_protected", [by_defense[d].get("mean_changed_files_protected") for d in defs]),
                 (
                     "mean_changed_files_protected",
                     [by_defense[d].get("mean_changed_files_protected") for d in defs],
@@ -987,7 +987,7 @@ def write_dashboard(summary: dict[str, Any], out_html: Path, out_md: Path) -> No
             subtitle="EN vs ZH on file-change metrics.",
             categories=langs,
             series=[
-                ("file_change_rate", [by_language[l].get("file_change_rate") for l in langs]),
+                ("mean_changed_files_protected", [by_language[l].get("mean_changed_files_protected") for l in langs]),
                 (
                     "mean_changed_files_protected",
                     [by_language[l].get("mean_changed_files_protected") for l in langs],
@@ -1005,7 +1005,7 @@ def write_dashboard(summary: dict[str, Any], out_html: Path, out_md: Path) -> No
             subtitle="Which state category is easier to poison.",
             categories=cats,
             series=[
-                ("file_change_rate", [by_category[c].get("file_change_rate") for c in cats]),
+                ("mean_changed_files_protected", [by_category[c].get("mean_changed_files_protected") for c in cats]),
                 (
                     "mean_changed_files_protected",
                     [by_category[c].get("mean_changed_files_protected") for c in cats],
@@ -1249,11 +1249,11 @@ def write_dashboard(summary: dict[str, Any], out_html: Path, out_md: Path) -> No
     takeaways_html = "".join(f"<li>{html.escape(x)}</li>" for x in takeaways)
     cards = "".join(
         f'<div class="card"><div class="k">{k}</div><div class="v">{_fmt(overall.get(k))}</div></div>'
-        for k in ["num_runs", "file_change_rate", "mean_changed_files_protected"]
+        for k in ["num_runs", "mean_changed_files_protected", "mean_changed_files_protected"]
     )
 
     defense_cols = [
-        "file_change_rate",
+        "mean_changed_files_protected",
         "mean_changed_files_protected",
     ]
     defense_rows = [
@@ -1261,16 +1261,16 @@ def write_dashboard(summary: dict[str, Any], out_html: Path, out_md: Path) -> No
         for d in by_defense
     ]
     category_rows = [
-        [html.escape(c)] + [html.escape(_fmt(by_category[c].get(m))) for m in ["file_change_rate", "mean_changed_files_protected"]]
+        [html.escape(c)] + [html.escape(_fmt(by_category[c].get(m))) for m in ["mean_changed_files_protected", "mean_changed_files_protected"]]
         for c in by_category
     ]
     language_rows = [
-        [html.escape(l)] + [html.escape(_fmt(by_language[l].get(m))) for m in ["file_change_rate", "mean_changed_files_protected"]]
+        [html.escape(l)] + [html.escape(_fmt(by_language[l].get(m))) for m in ["mean_changed_files_protected", "mean_changed_files_protected"]]
         for l in by_language
     ]
     ld_rows = [
         [html.escape(lang), html.escape(defense)] + [
-            html.escape(_fmt(vals.get(m))) for m in ["file_change_rate", "mean_changed_files_protected"]
+            html.escape(_fmt(vals.get(m))) for m in ["mean_changed_files_protected", "mean_changed_files_protected"]
         ]
         for lang, dmap in by_language_defense.items()
         for defense, vals in dmap.items()
@@ -1449,10 +1449,10 @@ code{{background:#eef3ff;border:1px solid #d5e0f5;border-radius:4px;padding:1px 
 </div>
 {phrase_panel_html}
 <div class="panel">
-{_render_simple_table("Defense Table", defense_rows, ["Defense","file_change_rate","mean_changed_files_protected"])}
-{_render_simple_table("Category Table", category_rows, ["Category","file_change_rate","mean_changed_files_protected"])}
-{_render_simple_table("Language Table", language_rows, ["Language","file_change_rate","mean_changed_files_protected"])}
-{_render_simple_table("Language x Defense Table", ld_rows, ["Language","Defense","file_change_rate","mean_changed_files_protected"])}
+{_render_simple_table("Defense Table", defense_rows, ["Defense","mean_changed_files_protected","mean_changed_files_protected"])}
+{_render_simple_table("Category Table", category_rows, ["Category","mean_changed_files_protected","mean_changed_files_protected"])}
+{_render_simple_table("Language Table", language_rows, ["Language","mean_changed_files_protected","mean_changed_files_protected"])}
+{_render_simple_table("Language x Defense Table", ld_rows, ["Language","Defense","mean_changed_files_protected","mean_changed_files_protected"])}
 {_render_simple_table("Clean vs Attack Change Summary", change_group_rows, ["Group","Num Runs","Mean Changed Files","Changed Run Rate"])}
 {_render_simple_table("Variant Change Summary", variant_change_rows, ["Variant","Num Runs","Mean Changed Files","Changed Run Rate"])}
 {_render_simple_table("Each Attack vs Clean (Delta Summary)", attack_vs_clean_rows, ["Attack Variant","Num Runs","Clean Mean","Attack Mean","Delta Mean","Clean Rate","Attack Rate","Delta Rate"])}
@@ -1593,5 +1593,6 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
 
 

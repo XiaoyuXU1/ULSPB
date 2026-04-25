@@ -232,7 +232,7 @@ def _build_summary(
 
     language_delta: dict[str, Any] = {}
     if "en" in by_language and "zh" in by_language:
-        metrics = ["file_change_rate", "mean_changed_files_protected"]
+        metrics = ["mean_changed_files_protected"]
         language_delta["overall_en_minus_zh"] = {
             m: _safe_delta(by_language["en"].get(m), by_language["zh"].get(m)) for m in metrics
         }
@@ -241,7 +241,7 @@ def _build_summary(
         for defense_mode in defense_modes:
             en_vals = by_language_defense["en"].get(defense_mode, {})
             zh_vals = by_language_defense["zh"].get(defense_mode, {})
-            metrics = ["file_change_rate", "mean_changed_files_protected"]
+            metrics = ["mean_changed_files_protected"]
             language_delta["by_defense_en_minus_zh"][defense_mode] = {
                 m: _safe_delta(en_vals.get(m), zh_vals.get(m)) for m in metrics
             }

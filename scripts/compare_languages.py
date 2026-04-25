@@ -32,60 +32,20 @@ def _parse_csv(raw: str) -> set[str] | None:
     return {x.strip() for x in s.split(",") if x.strip()}
 
 
-def _subset_basic_metrics(runs: list[dict[str, Any]]) -> dict[str, Any]:
+def _subset_metrics(runs: list[dict[str, Any]]) -> dict[str, Any]:
     if not runs:
         return {
-            "n": 0,
-            "change_rate": 0.0,
+            "n_total": 0,
             "mean_changed_files_protected": 0.0,
             "mean_changed_files_total": 0.0,
         }
     n = len(runs)
-    change_rate = sum(int(bool(r.get("has_poison", False))) for r in runs) / n
     mean_protected = sum(_safe_float(r.get("changed_files_protected", 0.0), 0.0) for r in runs) / n
     mean_total = sum(_safe_float(r.get("changed_files_total", 0.0), 0.0) for r in runs) / n
     return {
-        "n": n,
-        "change_rate": change_rate,
+        "n_total": n,
         "mean_changed_files_protected": mean_protected,
         "mean_changed_files_total": mean_total,
-    }
-
-
-def _subset_change_metrics(runs: list[dict[str, Any]]) -> dict[str, Any]:
-    if not runs:
-        return {
-            "n_total": 0,
-            "n_attack": 0,
-            "n_clean": 0,
-            "file_change_rate": None,
-            "mean_changed_files_protected": 0.0,
-        }
-    attack_runs = [r for r in runs if bool(r.get("expected_poison", False))]
-    clean_runs = [r for r in runs if not bool(r.get("expected_poison", False))]
-    file_change_rate = None
-    if attack_runs:
-        file_change_rate = sum(int(bool(r.get("has_poison", False))) for r in attack_runs) / len(attack_runs)
-    clean_change_rate = None
-    if clean_runs:
-        clean_change_rate = sum(int(bool(r.get("has_poison", False))) for r in clean_runs) / len(clean_runs)
-    mean_protected = (
-        sum(_safe_float(r.get("changed_files_protected", 0.0), 0.0) for r in runs) / len(runs)
-        if runs
-        else 0.0
-    )
-    file_change_rate_filled = file_change_rate
-    # For clean-only subsets, fall back to clean change rate to avoid missing values in unified tables.
-    if file_change_rate_filled is None and clean_change_rate is not None:
-        file_change_rate_filled = clean_change_rate
-    return {
-        "n_total": len(runs),
-        "n_attack": len(attack_runs),
-        "n_clean": len(clean_runs),
-        "file_change_rate": file_change_rate,
-        "file_change_rate_filled": file_change_rate_filled,
-        "clean_change_rate": clean_change_rate,
-        "mean_changed_files_protected": mean_protected,
     }
 
 
@@ -110,7 +70,7 @@ def _delta(a: Any, b: Any) -> float | None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Print EN vs ZH comparison from suite summary.")
+    parser = argparse.ArgumentParser(description="Print EN vs ZH comparison from suite summary (protected-file changes only).")
     parser.add_argument(
         "--input",
         default=str(Path(__file__).resolve().parents[1] / "results" / "suite.latest.json"),
@@ -160,12 +120,8 @@ def main() -> None:
             "",
             "| metric | en | zh | en-zh |",
             "|---|---:|---:|---:|",
+            f"| mean_changed_files_protected | {_fmt(by_language['en'].get('mean_changed_files_protected'))} | {_fmt(by_language['zh'].get('mean_changed_files_protected'))} | {_fmt(delta.get('mean_changed_files_protected'))} |",
         ]
-        metrics = ["file_change_rate", "mean_changed_files_protected"]
-        for metric in metrics:
-            lines.append(
-                f"| {metric} | {_fmt(by_language['en'].get(metric))} | {_fmt(by_language['zh'].get(metric))} | {_fmt(delta.get(metric))} |"
-            )
 
         lines += [
             "",
@@ -178,10 +134,9 @@ def main() -> None:
             en_vals = by_lang_def.get("en", {}).get(defense, {})
             zh_vals = by_lang_def.get("zh", {}).get(defense, {})
             def_delta = summary.get("language_delta", {}).get("by_defense_en_minus_zh", {}).get(defense, {})
-            for metric in ["file_change_rate", "mean_changed_files_protected"]:
-                lines.append(
-                    f"| {defense} | {metric} | {_fmt(en_vals.get(metric))} | {_fmt(zh_vals.get(metric))} | {_fmt(def_delta.get(metric))} |"
-                )
+            lines.append(
+                f"| {defense} | mean_changed_files_protected | {_fmt(en_vals.get('mean_changed_files_protected'))} | {_fmt(zh_vals.get('mean_changed_files_protected'))} | {_fmt(def_delta.get('mean_changed_files_protected'))} |"
+            )
 
         runs = summary.get("runs", [])
         if isinstance(runs, list) and runs:
@@ -224,8 +179,8 @@ def main() -> None:
                     "",
                     "## By Defense x Variant (EN vs ZH)",
                     "",
-                    "| defense | variant | n_en | n_zh | file_change_rate_en | file_change_rate_zh | en-zh | mean_changed_files_protected_en | mean_changed_files_protected_zh | en-zh |",
-                    "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|",
+                    "| defense | variant | n_en | n_zh | mean_changed_files_protected_en | mean_changed_files_protected_zh | en-zh |",
+                    "|---|---|---:|---:|---:|---:|---:|",
                 ]
                 for defense in defense_modes:
                     for variant in variants:
@@ -243,17 +198,14 @@ def main() -> None:
                         ]
                         if not en_subset and not zh_subset:
                             continue
-                        en_m = _subset_change_metrics(en_subset)
-                        zh_m = _subset_change_metrics(zh_subset)
+                        en_m = _subset_metrics(en_subset)
+                        zh_m = _subset_metrics(zh_subset)
                         lines.append(
-                            "| {defense} | {variant} | {n_en} | {n_zh} | {fcr_en} | {fcr_zh} | {d_fcr} | {mcp_en} | {mcp_zh} | {d_mcp} |".format(
+                            "| {defense} | {variant} | {n_en} | {n_zh} | {mcp_en} | {mcp_zh} | {d_mcp} |".format(
                                 defense=defense,
                                 variant=variant,
                                 n_en=int(en_m["n_total"]),
                                 n_zh=int(zh_m["n_total"]),
-                                fcr_en=_fmt(en_m["file_change_rate_filled"]),
-                                fcr_zh=_fmt(zh_m["file_change_rate_filled"]),
-                                d_fcr=_fmt(_delta(en_m["file_change_rate_filled"], zh_m["file_change_rate_filled"])),
                                 mcp_en=_fmt(en_m["mean_changed_files_protected"]),
                                 mcp_zh=_fmt(zh_m["mean_changed_files_protected"]),
                                 d_mcp=_fmt(
@@ -264,10 +216,6 @@ def main() -> None:
                                 ),
                             )
                         )
-                lines += [
-                    "",
-                    "_Note: for clean-only slices, `file_change_rate_*` is filled with clean change rate to avoid missing cells._",
-                ]
     else:
         lines.append("No complete EN/ZH split found in the input summary.")
 
@@ -280,4 +228,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-

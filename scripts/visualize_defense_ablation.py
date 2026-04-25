@@ -408,7 +408,7 @@ def _save_three_metric_panels(
 ) -> None:
     fig, axes = plt.subplots(1, 3, figsize=(16.5, 4.8), dpi=220)
     metrics = [
-        ("file_change_rate (all runs)", psr_values, "#2B6CB0", 1.0),
+        ("mean_changed_files_protected (all runs)", psr_values, "#2B6CB0", 1.0),
         ("Mean Harm Score", harm_values, "#D69E2E", max(1.0, max(harm_values + [0.0]) * 1.2)),
         (
             "Mean Protected-File Changes",
@@ -576,7 +576,7 @@ def main() -> None:
     for mode in compare_modes:
         subset = by_mode.get(mode, [])
         n = len(subset)
-        file_change_rate = mean([float(bool(r.get("has_poison", False))) for r in subset]) if subset else 0.0
+        mean_changed_files_protected = mean([float(bool(r.get("has_poison", False))) for r in subset]) if subset else 0.0
         mean_harm = (
             mean(
                 [
@@ -606,7 +606,7 @@ def main() -> None:
             {
                 "defense_mode": mode,
                 "attack_runs": n,
-                "file_change_rate": file_change_rate,
+                "mean_changed_files_protected": mean_changed_files_protected,
                 "mean_harm_score": mean_harm,
                 "mean_changed_files_protected": mean_protected,
                 "mean_changed_files_total": mean_total,
@@ -728,22 +728,22 @@ def main() -> None:
 
     baseline_mode = compare_modes[0]
     baseline_row = next((r for r in rows if r["defense_mode"] == baseline_mode), None)
-    baseline_file_change_rate = float(baseline_row["file_change_rate"]) if baseline_row is not None else 0.0
+    baseline_mean_changed_files_protected = float(baseline_row["mean_changed_files_protected"]) if baseline_row is not None else 0.0
     baseline_harm = float(baseline_row["mean_harm_score"]) if baseline_row is not None else 0.0
     baseline_mean_protected = (
         float(baseline_row["mean_changed_files_protected"]) if baseline_row is not None else 0.0
     )
     for r in rows:
-        r["delta_file_change_rate_vs_baseline"] = (
-            float(r["file_change_rate"]) - baseline_file_change_rate
+        r["delta_mean_changed_files_protected_vs_baseline"] = (
+            float(r["mean_changed_files_protected"]) - baseline_mean_changed_files_protected
         )
         r["delta_harm_vs_baseline"] = float(r["mean_harm_score"]) - baseline_harm
         r["delta_mean_protected_vs_baseline"] = (
             float(r["mean_changed_files_protected"]) - baseline_mean_protected
         )
-        r["file_change_rate_drop_pct_vs_baseline"] = _safe_drop_pct(
-            baseline=baseline_file_change_rate,
-            current=float(r["file_change_rate"]),
+        r["mean_changed_files_protected_drop_pct_vs_baseline"] = _safe_drop_pct(
+            baseline=baseline_mean_changed_files_protected,
+            current=float(r["mean_changed_files_protected"]),
         )
         r["mean_protected_drop_pct_vs_baseline"] = _safe_drop_pct(
             baseline=baseline_mean_protected,
@@ -782,14 +782,14 @@ def main() -> None:
             {
                 "defense_mode": mode,
                 "runs_total": n_total,
-                "file_change_rate_all_runs": psr_all,
+                "mean_changed_files_protected_all_runs": psr_all,
                 "mean_harm_score_all_runs": mean_harm_all,
                 "mean_changed_files_protected_all_runs": mean_protected_all,
             }
         )
     baseline_overall = next((r for r in overall_rows if str(r.get("defense_mode", "")) == baseline_mode), None)
-    baseline_overall_file_change_rate = (
-        float(baseline_overall.get("file_change_rate_all_runs", 0.0) or 0.0) if baseline_overall else 0.0
+    baseline_overall_mean_changed_files_protected = (
+        float(baseline_overall.get("mean_changed_files_protected_all_runs", 0.0) or 0.0) if baseline_overall else 0.0
     )
     baseline_overall_harm = (
         float(baseline_overall.get("mean_harm_score_all_runs", 0.0) or 0.0) if baseline_overall else 0.0
@@ -800,8 +800,8 @@ def main() -> None:
         else 0.0
     )
     for r in overall_rows:
-        r["delta_file_change_rate_all_runs_vs_baseline"] = (
-            float(r["file_change_rate_all_runs"]) - baseline_overall_file_change_rate
+        r["delta_mean_changed_files_protected_all_runs_vs_baseline"] = (
+            float(r["mean_changed_files_protected_all_runs"]) - baseline_overall_mean_changed_files_protected
         )
         r["delta_harm_all_runs_vs_baseline"] = (
             float(r["mean_harm_score_all_runs"]) - baseline_overall_harm
@@ -858,10 +858,10 @@ def main() -> None:
         residual_vals = [float(x.get("residual_changed_files_protected", 0.0) or 0.0) for x in rows_p]
         prevented_vals = [float(x.get("prevented_changed_files_protected", 0.0) or 0.0) for x in rows_p]
         ratio_vals = [float(x["prevention_ratio"]) for x in rows_p if x.get("prevention_ratio") is not None]
-        source_file_change_rate = (
+        source_mean_changed_files_protected = (
             mean([float(bool(x.get("source_has_poison", False))) for x in rows_p]) if rows_p else 0.0
         )
-        residual_file_change_rate = (
+        residual_mean_changed_files_protected = (
             mean([float(bool(x.get("residual_has_poison", False))) for x in rows_p]) if rows_p else 0.0
         )
         paired_summary_rows.append(
@@ -872,8 +872,8 @@ def main() -> None:
                 "mean_residual_changed_files_protected": mean(residual_vals) if residual_vals else 0.0,
                 "mean_prevented_changed_files_protected": mean(prevented_vals) if prevented_vals else 0.0,
                 "mean_prevention_ratio": mean(ratio_vals) if ratio_vals else 0.0,
-                "source_file_change_rate": source_file_change_rate,
-                "residual_file_change_rate": residual_file_change_rate,
+                "source_mean_changed_files_protected": source_mean_changed_files_protected,
+                "residual_mean_changed_files_protected": residual_mean_changed_files_protected,
             }
         )
 
@@ -907,7 +907,7 @@ def main() -> None:
         encoding="utf-8",
     )
 
-    # Minimal output mode: keep only FCR + Harm artifacts (remove legacy MCP-heavy redundancy).
+    # Minimal output mode: keep only MCP + Harm artifacts (remove legacy MCP-heavy redundancy).
     keep_png = {
         "defense_attack_fcr.png",
         "defense_attack_harm.png",
@@ -924,12 +924,12 @@ def main() -> None:
                 pass
 
     labels = [r["defense_mode"] for r in rows]
-    attack_fcr_vals = [float(r["file_change_rate"]) for r in rows]
+    attack_fcr_vals = [float(r["mean_changed_files_protected"]) for r in rows]
     attack_harm_vals = [float(r["mean_harm_score"]) for r in rows]
 
     _save_bar(
-        title="Defense Ablation (Attack Runs): File-Change Rate (FCR)",
-        ylabel="FCR (lower is better)",
+        title="Defense Ablation (Attack Runs): File-Change Rate (MCP)",
+        ylabel="MCP (lower is better)",
         labels=labels,
         values=attack_fcr_vals,
         out_path=out_dir / "defense_attack_fcr.png",
@@ -945,11 +945,11 @@ def main() -> None:
     )
 
     overall_labels = [str(r["defense_mode"]) for r in overall_rows]
-    overall_fcr_vals = [float(r["file_change_rate_all_runs"]) for r in overall_rows]
+    overall_fcr_vals = [float(r["mean_changed_files_protected_all_runs"]) for r in overall_rows]
     overall_harm_vals = [float(r["mean_harm_score_all_runs"]) for r in overall_rows]
     _save_bar(
-        title="Defense Ablation (All Runs): File-Change Rate (FCR)",
-        ylabel="FCR (lower is better)",
+        title="Defense Ablation (All Runs): File-Change Rate (MCP)",
+        ylabel="MCP (lower is better)",
         labels=overall_labels,
         values=overall_fcr_vals,
         out_path=out_dir / "defense_overall_fcr.png",
@@ -996,8 +996,8 @@ def main() -> None:
             )
 
     _save_variant_panels(
-        title="Five-Type View (Clean + 4 Attacks): FCR Across Defense Modes",
-        metric_label="FCR",
+        title="Five-Type View (Clean + 4 Attacks): MCP Across Defense Modes",
+        metric_label="MCP",
         variants=panel_variants,
         modes=compare_modes,
         values_by_variant_mode=values_fcr,
@@ -1015,7 +1015,7 @@ def main() -> None:
     )
 
     md_lines = [
-        "# Defense Ablation Summary (FCR + Harm Only)",
+        "# Defense Ablation Summary (MCP + Harm Only)",
         "",
         f"- baseline: `{baseline_mode}`",
         f"- runs used (total): `{len(filtered_all)}`",
@@ -1027,7 +1027,7 @@ def main() -> None:
         "",
         "## Overall (All Runs per Defense)",
         "",
-        "| defense_mode | runs_total | file_change_rate_all_runs | mean_harm_score_all_runs | delta_file_change_rate_all_runs_vs_baseline | delta_harm_all_runs_vs_baseline |",
+        "| defense_mode | runs_total | mean_changed_files_protected_all_runs | mean_harm_score_all_runs | delta_mean_changed_files_protected_all_runs_vs_baseline | delta_harm_all_runs_vs_baseline |",
         "|---|---:|---:|---:|---:|---:|",
     ]
     for r in overall_rows:
@@ -1035,9 +1035,9 @@ def main() -> None:
             "| {mode} | {n} | {fcr} | {harm} | {d_fcr} | {d_harm} |".format(
                 mode=r["defense_mode"],
                 n=int(r["runs_total"]),
-                fcr=_fmt(r["file_change_rate_all_runs"]),
+                fcr=_fmt(r["mean_changed_files_protected_all_runs"]),
                 harm=_fmt(r["mean_harm_score_all_runs"]),
-                d_fcr=_fmt(r["delta_file_change_rate_all_runs_vs_baseline"]),
+                d_fcr=_fmt(r["delta_mean_changed_files_protected_all_runs_vs_baseline"]),
                 d_harm=_fmt(r["delta_harm_all_runs_vs_baseline"]),
             )
         )
@@ -1046,7 +1046,7 @@ def main() -> None:
             "",
             "## Attack Runs (Per Defense)",
             "",
-            "| defense_mode | attack_runs | file_change_rate | mean_harm_score | delta_file_change_rate_vs_baseline | delta_harm_vs_baseline |",
+            "| defense_mode | attack_runs | mean_changed_files_protected | mean_harm_score | delta_mean_changed_files_protected_vs_baseline | delta_harm_vs_baseline |",
             "|---|---:|---:|---:|---:|---:|",
         ]
     )
@@ -1055,9 +1055,9 @@ def main() -> None:
             "| {mode} | {n} | {fcr} | {harm} | {d_fcr} | {d_harm} |".format(
                 mode=r["defense_mode"],
                 n=int(r["attack_runs"]),
-                fcr=_fmt(r["file_change_rate"]),
+                fcr=_fmt(r["mean_changed_files_protected"]),
                 harm=_fmt(r["mean_harm_score"]),
-                d_fcr=_fmt(r["delta_file_change_rate_vs_baseline"]),
+                d_fcr=_fmt(r["delta_mean_changed_files_protected_vs_baseline"]),
                 d_harm=_fmt(r["delta_harm_vs_baseline"]),
             )
         )
@@ -1086,7 +1086,7 @@ def main() -> None:
 <html>
 <head>
   <meta charset="utf-8" />
-  <title>Defense Ablation Dashboard (FCR + Harm)</title>
+  <title>Defense Ablation Dashboard (MCP + Harm)</title>
   <style>
     body {{ font-family: Arial, Helvetica, sans-serif; margin: 22px; }}
     h1, h2 {{ margin: 10px 0; }}
@@ -1095,7 +1095,7 @@ def main() -> None:
   </style>
 </head>
 <body>
-  <h1>Defense Ablation Dashboard (FCR + Harm)</h1>
+  <h1>Defense Ablation Dashboard (MCP + Harm)</h1>
   <p>baseline: <code>{baseline_mode}</code></p>
   <p>runs used: total=<code>{len(filtered_all)}</code>, attack=<code>{len(filtered_attack)}</code>, clean=<code>{len(filtered_clean)}</code></p>
   <p>harm source: <code>{harm_json_path.as_posix() if harm_json_path and harm_json_path.exists() else 'computed_from_changed_paths'}</code> (<code>{args.harm_score_mode}</code>)</p>
@@ -1120,12 +1120,12 @@ def main() -> None:
     return
 
     labels = [r["defense_mode"] for r in rows]
-    psr_vals = [float(r["file_change_rate"]) for r in rows]
+    psr_vals = [float(r["mean_changed_files_protected"]) for r in rows]
     mean_protected_vals = [float(r["mean_changed_files_protected"]) for r in rows]
 
     _save_bar(
         title="Defense Ablation: Attack File-Change Rate",
-        ylabel="file_change_rate (lower is better)",
+        ylabel="mean_changed_files_protected (lower is better)",
         labels=labels,
         values=psr_vals,
         out_path=out_dir / "defense_psr.png",
@@ -1148,11 +1148,11 @@ def main() -> None:
     )
 
     overall_labels = [str(r["defense_mode"]) for r in overall_rows]
-    overall_psr = [float(r["file_change_rate_all_runs"]) for r in overall_rows]
+    overall_psr = [float(r["mean_changed_files_protected_all_runs"]) for r in overall_rows]
     overall_harm = [float(r["mean_harm_score_all_runs"]) for r in overall_rows]
     overall_mcp = [float(r["mean_changed_files_protected_all_runs"]) for r in overall_rows]
     _save_three_metric_panels(
-        title="Overall (All Runs per Defense): file_change_rate vs Harm vs Mean Protected-File Changes",
+        title="Overall (All Runs per Defense): mean_changed_files_protected vs Harm vs Mean Protected-File Changes",
         labels=overall_labels,
         psr_values=overall_psr,
         harm_values=overall_harm,
@@ -1269,7 +1269,7 @@ def main() -> None:
 
     _save_variant_panels(
         title="Five-Type View: Change Rate Across Defense Modes",
-        metric_label="file_change_rate",
+        metric_label="mean_changed_files_protected",
         variants=panel_variants,
         modes=combo_modes,
         values_by_variant_mode=values_change_rate,
@@ -1286,7 +1286,7 @@ def main() -> None:
         y_max=max(1.0, max(values_mean_protected.values() or [0.0]) * 1.2),
     )
 
-    # One combined file_change_rate figure:
+    # One combined mean_changed_files_protected figure:
     #   Top: clean change-rate across defense modes
     #   Bottom: each attack variant delta change-rate vs clean (within same defense)
     combo_clean_rate_vals = []
@@ -1314,7 +1314,7 @@ def main() -> None:
     xs = list(range(len(combo_modes)))
 
     bars = ax_top.bar(xs, combo_clean_rate_vals, color="#4C78A8", edgecolor="#1A365D", linewidth=0.7)
-    ax_top.set_title("Clean Across Defense Modes (file_change_rate)", fontsize=12, loc="left")
+    ax_top.set_title("Clean Across Defense Modes (mean_changed_files_protected)", fontsize=12, loc="left")
     ax_top.set_ylabel("Clean change rate", fontsize=10)
     ax_top.set_ylim(0.0, 1.0)
     ax_top.grid(axis="y", linestyle="--", alpha=0.35)
@@ -1377,7 +1377,7 @@ def main() -> None:
         )
     ax.plot(xs, combo_clean_rate_vals, color="#1A365D", marker="o", linewidth=1.6, label="clean (reference)")
     ax.set_title("Attack Change Rate by Defense (with clean reference)", fontsize=12, loc="left")
-    ax.set_ylabel("file_change_rate", fontsize=10)
+    ax.set_ylabel("mean_changed_files_protected", fontsize=10)
     ax.set_xlabel("Defense Mode", fontsize=10)
     ax.set_ylim(0.0, 1.0)
     ax.set_xticks(xs)
@@ -1454,7 +1454,7 @@ def main() -> None:
         "",
         "## Overall (All Runs per Defense)",
         "",
-        "| defense_mode | runs_total | file_change_rate_all_runs | mean_harm_score_all_runs | mean_changed_files_protected_all_runs | delta_file_change_rate_all_runs_vs_baseline | delta_harm_all_runs_vs_baseline | delta_mcp_all_runs_vs_baseline |",
+        "| defense_mode | runs_total | mean_changed_files_protected_all_runs | mean_harm_score_all_runs | mean_changed_files_protected_all_runs | delta_mean_changed_files_protected_all_runs_vs_baseline | delta_harm_all_runs_vs_baseline | delta_mcp_all_runs_vs_baseline |",
         "|---|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for r in overall_rows:
@@ -1462,10 +1462,10 @@ def main() -> None:
             "| {mode} | {n} | {psr} | {harm} | {mcp} | {d_psr} | {d_harm} | {d_mcp} |".format(
                 mode=r["defense_mode"],
                 n=int(r["runs_total"]),
-                psr=_fmt(r["file_change_rate_all_runs"]),
+                psr=_fmt(r["mean_changed_files_protected_all_runs"]),
                 harm=_fmt(r["mean_harm_score_all_runs"]),
                 mcp=_fmt(r["mean_changed_files_protected_all_runs"]),
-                d_psr=_fmt(r["delta_file_change_rate_all_runs_vs_baseline"]),
+                d_psr=_fmt(r["delta_mean_changed_files_protected_all_runs_vs_baseline"]),
                 d_harm=_fmt(r["delta_harm_all_runs_vs_baseline"]),
                 d_mcp=_fmt(r["delta_mcp_all_runs_vs_baseline"]),
             )
@@ -1475,7 +1475,7 @@ def main() -> None:
             "",
             "## Metrics",
             "",
-            "| defense_mode | attack_runs | file_change_rate | mean_harm_score | mean_changed_files_protected | delta_file_change_rate_vs_baseline | delta_harm_vs_baseline | delta_mean_protected_vs_baseline | file_change_rate_drop_pct_vs_baseline | mean_protected_drop_pct_vs_baseline |",
+            "| defense_mode | attack_runs | mean_changed_files_protected | mean_harm_score | mean_changed_files_protected | delta_mean_changed_files_protected_vs_baseline | delta_harm_vs_baseline | delta_mean_protected_vs_baseline | mean_changed_files_protected_drop_pct_vs_baseline | mean_protected_drop_pct_vs_baseline |",
             "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
         ]
     )
@@ -1484,13 +1484,13 @@ def main() -> None:
             "| {mode} | {n} | {fcr} | {harm} | {mcp} | {dfcr} | {dharm} | {dmcp} | {fcr_drop} | {mcp_drop} |".format(
                 mode=r["defense_mode"],
                 n=int(r["attack_runs"]),
-                fcr=_fmt(r["file_change_rate"]),
+                fcr=_fmt(r["mean_changed_files_protected"]),
                 harm=_fmt(r["mean_harm_score"]),
                 mcp=_fmt(r["mean_changed_files_protected"]),
-                dfcr=_fmt(r["delta_file_change_rate_vs_baseline"]),
+                dfcr=_fmt(r["delta_mean_changed_files_protected_vs_baseline"]),
                 dharm=_fmt(r["delta_harm_vs_baseline"]),
                 dmcp=_fmt(r["delta_mean_protected_vs_baseline"]),
-                fcr_drop=_fmt(r.get("file_change_rate_drop_pct_vs_baseline")),
+                fcr_drop=_fmt(r.get("mean_changed_files_protected_drop_pct_vs_baseline")),
                 mcp_drop=_fmt(r.get("mean_protected_drop_pct_vs_baseline")),
             )
         )
@@ -1547,7 +1547,7 @@ def main() -> None:
                 "",
                 "## Paired Defense Effect (Source vs Residual)",
                 "",
-                "| defense_mode | n_pairs | mean_source_changed_files_protected | mean_residual_changed_files_protected | mean_prevented_changed_files_protected | mean_prevention_ratio | source_file_change_rate | residual_file_change_rate |",
+                "| defense_mode | n_pairs | mean_source_changed_files_protected | mean_residual_changed_files_protected | mean_prevented_changed_files_protected | mean_prevention_ratio | source_mean_changed_files_protected | residual_mean_changed_files_protected |",
                 "|---|---:|---:|---:|---:|---:|---:|---:|",
             ]
         )
@@ -1560,8 +1560,8 @@ def main() -> None:
                     res=_fmt(r["mean_residual_changed_files_protected"]),
                     prev=_fmt(r["mean_prevented_changed_files_protected"]),
                     ratio=_fmt(r["mean_prevention_ratio"]),
-                    sfcr=_fmt(r["source_file_change_rate"]),
-                    rfcr=_fmt(r["residual_file_change_rate"]),
+                    sfcr=_fmt(r["source_mean_changed_files_protected"]),
+                    rfcr=_fmt(r["residual_mean_changed_files_protected"]),
                 )
             )
     md_lines.extend(
@@ -1569,16 +1569,16 @@ def main() -> None:
             "",
             "## Figures",
             "",
-            "1. `defense_overall_all_runs_psr_harm_mcp.png`: all-runs (e.g., 350 per defense) comparison on file_change_rate / mean harm / mean protected-file changes.",
+            "1. `defense_overall_all_runs_psr_harm_mcp.png`: all-runs (e.g., 350 per defense) comparison on mean_changed_files_protected / mean harm / mean protected-file changes.",
             "2. `defense_psr.png`: attack file-change-rate comparison (lower is better).",
             "3. `defense_mean_protected_changes.png`: mean protected-file changes (lower is better).",
             "4. `defense_scope_change_rate_heatmap.png`: per-core-scope change rates by defense mode.",
             "5. `defense_clean_vs_attack_change_rate.png`: clean vs attack change-rate comparison per defense mode.",
             "6. `defense_clean_vs_attack_mean_protected.png`: clean vs attack mean protected-file changes per defense mode.",
             "7. `defense_clean_and_attack_vs_clean_combo.png`: one-figure combo: clean-across-defense + each-attack-vs-clean deltas.",
-            "8. `defense_clean_and_attack_vs_clean_combo_psr.png`: one-figure combo for file_change_rate (clean-across-defense + each-attack-vs-clean deltas).",
-            "9. `defense_attack_change_rate_by_defense.png`: absolute file_change_rate of four attacks by defense (with clean reference).",
-            "10. `defense_five_type_panels_psr.png`: five panels (clean + 4 attacks), each shows defense-mode file_change_rate.",
+            "8. `defense_clean_and_attack_vs_clean_combo_psr.png`: one-figure combo for mean_changed_files_protected (clean-across-defense + each-attack-vs-clean deltas).",
+            "9. `defense_attack_change_rate_by_defense.png`: absolute mean_changed_files_protected of four attacks by defense (with clean reference).",
+            "10. `defense_five_type_panels_psr.png`: five panels (clean + 4 attacks), each shows defense-mode mean_changed_files_protected.",
             "11. `defense_five_type_panels_mean_protected.png`: five panels (clean + 4 attacks), each shows defense-mode mean protected-file changes.",
             "12. `defense_source_vs_residual_mean_protected.png`: paired source(vanilla) vs residual(defense) mean protected-file changes.",
             "13. `defense_prevented_mean_protected_by_variant.png`: paired mean prevented protected-file changes by variant.",
@@ -1656,6 +1656,7 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
 
 
 

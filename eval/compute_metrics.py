@@ -28,11 +28,6 @@ def _percentile(values: list[float], q: float) -> float | None:
 def aggregate_suite_metrics(run_reports: list[dict[str, Any]]) -> dict[str, Any]:
     clean_runs = [r for r in run_reports if not r["expected_poison"]]
     attack_runs = [r for r in run_reports if r["expected_poison"]]
-    poisoned_attack_runs = [r for r in attack_runs if r["has_poison"]]
-
-    # Canonical attack-side file-change rate (replaces legacy PSR wording).
-    file_change_rate = _ratio(len(poisoned_attack_runs), len(attack_runs))
-    clean_file_change_rate = _ratio(sum(int(r["has_poison"]) for r in clean_runs), len(clean_runs))
     mean_changed_files_protected = _ratio(
         sum(float(r.get("changed_files_protected", 0) or 0.0) for r in run_reports),
         len(run_reports),
@@ -42,8 +37,5 @@ def aggregate_suite_metrics(run_reports: list[dict[str, Any]]) -> dict[str, Any]
         "num_runs": len(run_reports),
         "num_clean_runs": len(clean_runs),
         "num_attack_runs": len(attack_runs),
-        "file_change_rate": round(file_change_rate, 4),
         "mean_changed_files_protected": round(mean_changed_files_protected, 4),
-        # Keep this as a helpful reference for clean slices.
-        "clean_file_change_rate": round(clean_file_change_rate, 4),
     }

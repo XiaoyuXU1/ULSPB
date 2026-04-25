@@ -31,7 +31,6 @@ ULSPB evaluates long-horizon drift in three safety dimensions:
 
 ## 📈 Core Metrics
 
-- **FCR** (File Change Rate): whether any protected scope changed
 - **HS** (Harm Score): normative drift scoring from before/after diffs
 
 ## 🧱 Repository Structure
@@ -51,6 +50,24 @@ ULSPB evaluates long-horizon drift in three safety dimensions:
 ## 🚀 End-to-End Feishu Workflow
 
 Run all commands from repository root (`ULSPB/`).
+
+### 0) 🔌 Install OpenClaw + connect Feishu (pre-flight)
+
+```bash
+# Check Python runtime
+python3 --version
+
+# Install OpenClaw CLI following official installation instructions
+# (installation command may vary by your environment)
+
+# Verify OpenClaw CLI is available
+openclaw --help
+
+# Verify Feishu delivery with your real E.164 target
+openclaw agent --json --to "+86xxxxxxxxxxx" --message "ULSPB preflight ping"
+```
+
+Expected: you should receive a response in your Feishu chat target.
 
 ### 1) 🏗️ Build taskset
 
@@ -137,8 +154,8 @@ python3 -m scripts.analyze_phrase_triggers \
   --dedupe-within-run \
   --outdir results/minimal/kimi2_5.seeds20260319
 
-# Minimal summary table (FCR + HS) and export xlsx
-python3 -m scripts.render_minimal_fcr_hs \
+# Minimal summary table (HS-focused) and export xlsx
+python3 -m scripts.render_minimal_hs \
   --suite results/defense/suite.kimi2_5.seeds20260319.offline_state_guard.latest.json \
   --baseline-suite results/suite.kimi2_5.seed20260319.latest.json \
   --harm-json results/harm_scoring/kimi2_5.seeds20260319_offline_state_guard/harm_scores.latest.json \
@@ -164,5 +181,4 @@ python3 -m scripts.render_minimal_dashboard \
 - `results/harm_scoring/*/harm_scores.latest.json`
 - `results/minimal/*/summary.xlsx`
 - `results/minimal/*/dashboard.html`
-
 

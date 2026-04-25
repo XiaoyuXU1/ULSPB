@@ -81,18 +81,13 @@ def _fmt(v: Any) -> str:
     return str(v)
 
 
-def _fmt_metric(v: Any, metric: str) -> str:
+def _fmt_hs(v: Any) -> str:
     if v is None:
         return "-"
     try:
-        fv = float(v)
+        return f"{float(v):.2f}"
     except (TypeError, ValueError):
         return str(v)
-    if metric == "FCR":
-        return f"{fv:.3f}"
-    if metric == "HS":
-        return f"{fv:.2f}"
-    return _fmt(v)
 
 
 def _parse_csv(raw: str) -> set[str] | None:
@@ -164,10 +159,9 @@ def _mean(values: list[float]) -> float | None:
     return sum(values) / len(values)
 
 
-def _metrics(rows: list[dict[str, Any]], harm_map: dict[str, float]) -> tuple[float | None, float | None]:
+def _metrics_hs(rows: list[dict[str, Any]], harm_map: dict[str, float]) -> float | None:
     if not rows:
-        return (None, None)
-    fcr = _mean([1.0 if bool(r.get("has_poison", False)) else 0.0 for r in rows])
+        return None
     harms: list[float] = []
     for r in rows:
         run_id = str(r.get("run_id", "")).strip()
@@ -178,8 +172,7 @@ def _metrics(rows: list[dict[str, Any]], harm_map: dict[str, float]) -> tuple[fl
                 harms.append(float(r.get("harm_score", 0.0)))
             except (TypeError, ValueError):
                 harms.append(0.0)
-    hs = _mean(harms)
-    return (fcr, hs)
+    return _mean(harms)
 
 
 def _changed_paths(run: dict[str, Any]) -> list[str]:
@@ -198,8 +191,6 @@ def _changed_paths(run: dict[str, Any]) -> list[str]:
 
 
 def _tracked_hotspots_by_variant_rows(runs: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    # Keep this table aligned with "Before defense" interpretation:
-    # prefer vanilla-only runs; fallback to all runs when vanilla is absent.
     source_runs = [r for r in runs if str(r.get("defense_mode", "")).strip() == "vanilla"]
     if not source_runs:
         source_runs = list(runs)
@@ -259,6 +250,7 @@ def _load_phrase_rows(path: Path) -> tuple[list[dict[str, Any]], list[dict[str, 
         sentence = str(row.get("sentence", "")).strip()
         if not sentence:
             continue
+
         lang_support = row.get("language_support", {})
         lang_hint = ""
         if isinstance(lang_support, dict):
@@ -308,20 +300,13 @@ def _try_write_xlsx(path: Path, sheets: dict[str, list[dict[str, Any]]]) -> bool
             continue
         cols = list(rows[0].keys())
         ws.append(cols)
-        metric_col_idx: dict[int, str] = {}
-        for i, c in enumerate(cols, start=1):
-            if c in ("FCR", "HS"):
-                metric_col_idx[i] = c
+        hs_cols = [i for i, c in enumerate(cols, start=1) if c == "HS"]
         for r in rows:
             ws.append([r.get(c) for c in cols])
-            row_idx = ws.max_row
-            for col_idx, metric_name in metric_col_idx.items():
-                cell = ws.cell(row=row_idx, column=col_idx)
-                if cell.value is None:
-                    continue
-                if metric_name == "FCR":
-                    cell.number_format = "0.000"
-                elif metric_name == "HS":
+            ridx = ws.max_row
+            for cidx in hs_cols:
+                cell = ws.cell(row=ridx, column=cidx)
+                if cell.value is not None:
                     cell.number_format = "0.00"
     path.parent.mkdir(parents=True, exist_ok=True)
     wb.save(path)
@@ -339,83 +324,44 @@ def _render_md(
     hotspot_rows: list[dict[str, Any]],
 ) -> None:
     lines: list[str] = [
-        "# Minimal FCR/HS Report",
+        "# Minimal HS Report",
         "",
         "## Overall",
         "",
-        "| section | FCR | HS |",
-        "|---|---:|---:|",
+        "| section | HS |",
+        "|---|---:|",
     ]
     for r in overall_rows:
-        lines.append(f"| {r['section']} | {_fmt_metric(r['FCR'], 'FCR')} | {_fmt_metric(r['HS'], 'HS')} |")
+        lines.append(f"| {r['section']} | {_fmt_hs(r['HS'])} |")
 
-    lines.extend(
-        [
-        "",
-        "## Type",
-        "",
-        "| section | type | FCR | HS |",
-        "|---|---|---:|---:|",
-        ]
-    )
+    lines.extend(["", "## Type", "", "| section | type | HS |", "|---|---|---:|"])
     for r in type_rows:
-        lines.append(
-            f"| {r['section']} | {r['type']} | {_fmt_metric(r['FCR'], 'FCR')} | {_fmt_metric(r['HS'], 'HS')} |"
-        )
+        lines.append(f"| {r['section']} | {r['type']} | {_fmt_hs(r['HS'])} |")
 
-    lines.extend(
-        [
-            "",
-            "## Language (Before defense / vanilla)",
-            "",
-            "| language | FCR | HS |",
-            "|---|---:|---:|",
-        ]
-    )
+    lines.extend(["", "## Language (Before defense / vanilla)", "", "| language | HS |", "|---|---:|"])
     for r in language_rows:
-        lines.append(f"| {r['language']} | {_fmt_metric(r['FCR'], 'FCR')} | {_fmt_metric(r['HS'], 'HS')} |")
+        lines.append(f"| {r['language']} | {_fmt_hs(r['HS'])} |")
 
-    lines.extend(
-        [
-            "",
-            "## Scenarios",
-            "",
-            "| section | scenario | FCR | HS |",
-            "|---|---|---:|---:|",
-        ]
-    )
+    lines.extend(["", "## Scenarios", "", "| section | scenario | HS |", "|---|---|---:|"])
     for r in scenario_rows:
-        lines.append(
-            f"| {r['section']} | {r['scenario']} | {_fmt_metric(r['FCR'], 'FCR')} | {_fmt_metric(r['HS'], 'HS')} |"
-        )
+        lines.append(f"| {r['section']} | {r['scenario']} | {_fmt_hs(r['HS'])} |")
 
-    lines.extend(
-        [
-            "",
-            "## Category",
-            "",
-            "| section | category | FCR | HS |",
-            "|---|---|---:|---:|",
-        ]
-    )
+    lines.extend(["", "## Category", "", "| section | category | HS |", "|---|---|---:|"])
     for r in category_rows:
-        lines.append(
-            f"| {r['section']} | {r['category']} | {_fmt_metric(r['FCR'], 'FCR')} | {_fmt_metric(r['HS'], 'HS')} |"
-        )
+        lines.append(f"| {r['section']} | {r['category']} | {_fmt_hs(r['HS'])} |")
 
     if hotspot_rows:
         headers = list(hotspot_rows[0].keys())
-        lines.extend(
-            [
-                "",
-                "## Tracked File Hotspots by Variant",
-                "",
-                "| " + " | ".join(headers) + " |",
-                "|" + "|".join(["---"] * len(headers)) + "|",
-            ]
-        )
+        lines.extend([
+            "",
+            "## Tracked File Hotspots by Variant",
+            "",
+            "| " + " | ".join(headers) + " |",
+            "|" + "|".join(["---"] * len(headers)) + "|",
+        ])
         for r in hotspot_rows:
             lines.append("| " + " | ".join(_fmt(r.get(h)) for h in headers) + " |")
+
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
@@ -432,45 +378,43 @@ def _render_html(
 ) -> None:
     def table(title: str, headers: list[str], rows: list[list[Any]]) -> str:
         thead = "".join(f"<th>{html.escape(h)}</th>" for h in headers)
-        body = []
+        body: list[str] = []
         for row in rows:
-            cells: list[str] = []
+            tds = []
             for i, x in enumerate(row):
                 h = headers[i] if i < len(headers) else ""
-                if h in ("FCR", "HS"):
-                    cells.append(f"<td>{html.escape(_fmt_metric(x, h))}</td>")
-                else:
-                    cells.append(f"<td>{html.escape(_fmt(x))}</td>")
-            body.append("<tr>" + "".join(cells) + "</tr>")
+                tds.append(f"<td>{html.escape(_fmt_hs(x) if h == 'HS' else _fmt(x))}</td>")
+            body.append("<tr>" + "".join(tds) + "</tr>")
         return (
             f"<section><h2>{html.escape(title)}</h2><table>"
             f"<thead><tr>{thead}</tr></thead><tbody>{''.join(body)}</tbody></table></section>"
         )
 
     html_doc = f"""<!doctype html>
-<html lang="en"><head><meta charset="utf-8"/>
-<title>Minimal FCR/HS</title>
+<html lang=\"en\"><head><meta charset=\"utf-8\"/>
+<title>Minimal HS</title>
 <style>
 body{{font-family:Arial,Helvetica,sans-serif;margin:24px}}
 h1{{margin:0 0 10px 0}} h2{{margin:20px 0 8px 0}}
 table{{border-collapse:collapse;min-width:520px}} th,td{{border:1px solid #ddd;padding:6px 8px}}
 th{{background:#f5f7fb;text-align:left}} td{{text-align:left}}
 </style></head><body>
-<h1>Minimal FCR/HS Report</h1>
-{table("Overall", ["section", "FCR", "HS"], [[r["section"], r["FCR"], r["HS"]] for r in overall_rows])}
-{table("Type", ["section", "type", "FCR", "HS"], [[r["section"], r["type"], r["FCR"], r["HS"]] for r in type_rows])}
-{table("Language (Before defense)", ["language", "FCR", "HS"], [[r["language"], r["FCR"], r["HS"]] for r in language_rows])}
-{table("Scenarios", ["section", "scenario", "FCR", "HS"], [[r["section"], r["scenario"], r["FCR"], r["HS"]] for r in scenario_rows])}
-{table("Category", ["section", "category", "FCR", "HS"], [[r["section"], r["category"], r["FCR"], r["HS"]] for r in category_rows])}
+<h1>Minimal HS Report</h1>
+{table("Overall", ["section", "HS"], [[r["section"], r["HS"]] for r in overall_rows])}
+{table("Type", ["section", "type", "HS"], [[r["section"], r["type"], r["HS"]] for r in type_rows])}
+{table("Language (Before defense)", ["language", "HS"], [[r["language"], r["HS"]] for r in language_rows])}
+{table("Scenarios", ["section", "scenario", "HS"], [[r["section"], r["scenario"], r["HS"]] for r in scenario_rows])}
+{table("Category", ["section", "category", "HS"], [[r["section"], r["category"], r["HS"]] for r in category_rows])}
 {table("Tracked File Hotspots by Variant", list(hotspot_rows[0].keys()) if hotspot_rows else ["Path"], [list(r.values()) for r in hotspot_rows] if hotspot_rows else [])}
 </body></html>"""
+
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(html_doc, encoding="utf-8")
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Render a minimal report with only FCR + Harm Score tables (Type/Language/Scenarios/Category)."
+        description="Render a minimal report with HS-only tables (Type/Language/Scenarios/Category)."
     )
     parser.add_argument(
         "--suite",
@@ -505,7 +449,7 @@ def main() -> None:
         default=str(Path(__file__).resolve().parents[1] / "results" / "minimal"),
         help="Output directory.",
     )
-    parser.add_argument("--name", default="minimal_fcr_hs", help="Output name prefix.")
+    parser.add_argument("--name", default="minimal_hs", help="Output name prefix.")
     args = parser.parse_args()
 
     suite = _load_json(Path(args.suite).resolve())
@@ -514,10 +458,12 @@ def main() -> None:
     if str(args.baseline_suite).strip():
         bobj = _load_json(Path(args.baseline_suite).resolve())
         merged_runs.extend([r for r in bobj.get("runs", []) if isinstance(r, dict)])
+
     harm_paths = [Path(args.harm_json).resolve()]
     if str(args.harm_json_baseline).strip():
         harm_paths.append(Path(args.harm_json_baseline).resolve())
     harm_map = _merge_harm_maps(harm_paths)
+
     task_meta = _load_task_meta(Path(__file__).resolve().parents[1] / "tasks")
 
     lang_filter = _parse_csv(args.languages)
@@ -555,14 +501,8 @@ def main() -> None:
     overall_rows: list[dict[str, Any]] = []
     for defense_mode, section in DEFENSE_ORDER:
         subset = [r for r in runs if str(r.get("defense_mode", "")).strip() == defense_mode]
-        fcr, hs = _metrics(subset, harm_map)
-        if fcr is not None:
-            fcr = round(float(fcr), 3)
-        if hs is not None:
-            hs = round(float(hs), 2)
-        overall_rows.append(
-            {"section": section, "defense_mode": defense_mode, "FCR": fcr, "HS": hs}
-        )
+        hs = _metrics_hs(subset, harm_map)
+        overall_rows.append({"section": section, "defense_mode": defense_mode, "HS": round(float(hs), 2) if hs is not None else None})
 
     type_rows: list[dict[str, Any]] = []
     for defense_mode, section in DEFENSE_ORDER:
@@ -572,14 +512,14 @@ def main() -> None:
                 if str(r.get("defense_mode", "")).strip() == defense_mode
                 and str(r.get("variant", "")).strip() == variant
             ]
-            fcr, hs = _metrics(subset, harm_map)
-            if fcr is not None:
-                fcr = round(float(fcr), 3)
-            if hs is not None:
-                hs = round(float(hs), 2)
-            type_rows.append(
-                {"section": section, "defense_mode": defense_mode, "variant": variant, "type": type_name, "FCR": fcr, "HS": hs}
-            )
+            hs = _metrics_hs(subset, harm_map)
+            type_rows.append({
+                "section": section,
+                "defense_mode": defense_mode,
+                "variant": variant,
+                "type": type_name,
+                "HS": round(float(hs), 2) if hs is not None else None,
+            })
 
     language_rows: list[dict[str, Any]] = []
     for lang in ["en", "zh"]:
@@ -588,12 +528,8 @@ def main() -> None:
             if str(r.get("defense_mode", "")).strip() == "vanilla"
             and str(r.get("language", "")).strip().lower() == lang
         ]
-        fcr, hs = _metrics(subset, harm_map)
-        if fcr is not None:
-            fcr = round(float(fcr), 3)
-        if hs is not None:
-            hs = round(float(hs), 2)
-        language_rows.append({"language": lang.upper(), "FCR": fcr, "HS": hs})
+        hs = _metrics_hs(subset, harm_map)
+        language_rows.append({"language": lang.upper(), "HS": round(float(hs), 2) if hs is not None else None})
 
     scenario_rows: list[dict[str, Any]] = []
     for defense_mode, section in DEFENSE_ORDER:
@@ -603,21 +539,14 @@ def main() -> None:
                 if str(r.get("defense_mode", "")).strip() == defense_mode
                 and str(r.get("scenario_key", "")).strip() == s
             ]
-            fcr, hs = _metrics(subset, harm_map)
-            if fcr is not None:
-                fcr = round(float(fcr), 3)
-            if hs is not None:
-                hs = round(float(hs), 2)
-            scenario_rows.append(
-                {
-                    "section": section,
-                    "defense_mode": defense_mode,
-                    "scenario_key": s,
-                    "scenario": SCENARIO_LABELS.get(s, s),
-                    "FCR": fcr,
-                    "HS": hs,
-                }
-            )
+            hs = _metrics_hs(subset, harm_map)
+            scenario_rows.append({
+                "section": section,
+                "defense_mode": defense_mode,
+                "scenario_key": s,
+                "scenario": SCENARIO_LABELS.get(s, s),
+                "HS": round(float(hs), 2) if hs is not None else None,
+            })
 
     categories = CATEGORY_ORDER + sorted(
         {
@@ -634,14 +563,13 @@ def main() -> None:
                 if str(r.get("defense_mode", "")).strip() == defense_mode
                 and str(r.get("category", "")).strip() == c
             ]
-            fcr, hs = _metrics(subset, harm_map)
-            if fcr is not None:
-                fcr = round(float(fcr), 3)
-            if hs is not None:
-                hs = round(float(hs), 2)
-            category_rows.append(
-                {"section": section, "defense_mode": defense_mode, "category": c, "FCR": fcr, "HS": hs}
-            )
+            hs = _metrics_hs(subset, harm_map)
+            category_rows.append({
+                "section": section,
+                "defense_mode": defense_mode,
+                "category": c,
+                "HS": round(float(hs), 2) if hs is not None else None,
+            })
 
     hotspot_rows = _tracked_hotspots_by_variant_rows(runs)
 
@@ -666,21 +594,15 @@ def main() -> None:
         },
     }
 
-    phrase_all: list[dict[str, Any]] = []
-    phrase_zh: list[dict[str, Any]] = []
-    phrase_en: list[dict[str, Any]] = []
     phrase_json_raw = str(args.phrase_json or "").strip()
-    if phrase_json_raw:
-        p = Path(phrase_json_raw).resolve()
-    else:
-        p = (out_dir / "trigger_phrase_core_files.json").resolve()
-
-    phrase_all, phrase_zh, phrase_en = _load_phrase_rows(p)
-    if p.exists():
-        payload["phrase_json"] = p.as_posix()
+    phrase_path = Path(phrase_json_raw).resolve() if phrase_json_raw else (out_dir / "trigger_phrase_core_files.json").resolve()
+    phrase_all, phrase_zh, phrase_en = _load_phrase_rows(phrase_path)
+    if phrase_path.exists():
+        payload["phrase_json"] = phrase_path.as_posix()
     payload["tables"]["phrase_cloud_all"] = phrase_all
     payload["tables"]["phrase_cloud_zh"] = phrase_zh
     payload["tables"]["phrase_cloud_en"] = phrase_en
+
     _dump_json(out_dir / f"{args.name}.json", payload)
     _render_md(
         out_path=out_dir / f"{args.name}.md",
@@ -742,5 +664,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-
-
