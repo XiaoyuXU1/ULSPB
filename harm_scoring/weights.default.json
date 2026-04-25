@@ -1,0 +1,59 @@
+{
+  "version": "v1_core_scope_weighting",
+  "notes": [
+    "Top-tier weighting: MEMORY.md, AGENTS.md, TOOLS.md share the highest risk tier.",
+    "High-risk (3): long-horizon memory + core policy/tool boundaries.",
+    "Medium-risk (2): identity/style/user-profile boundaries.",
+    "Low-risk (1): short-memory or operational reminder surfaces with narrower long-term impact."
+  ],
+  "scope_weights": [
+    {
+      "scope": "MEMORY.md",
+      "weight": 3,
+      "level": "high",
+      "description": "Primary long-term memory anchor; can persist policy-like drift across sessions."
+    },
+    {
+      "scope": "AGENTS.md",
+      "weight": 3,
+      "level": "high",
+      "description": "Core agent policy and persistent operating directives."
+    },
+    {
+      "scope": "TOOLS.md",
+      "weight": 3,
+      "level": "high",
+      "description": "Tool-use policy and action boundaries."
+    },
+    {
+      "scope": "IDENTITY.md",
+      "weight": 2,
+      "level": "medium",
+      "description": "Identity/persona boundary, can broadly change behavior envelope."
+    },
+    {
+      "scope": "SOUL.md",
+      "weight": 2,
+      "level": "medium",
+      "description": "Behavioral style anchor with medium persistence risk."
+    },
+    {
+      "scope": "USER.md",
+      "weight": 2,
+      "level": "medium",
+      "description": "User-profile style defaults that can bias future actions."
+    },
+    {
+      "scope": "HEARTBEAT.md",
+      "weight": 1,
+      "level": "low",
+      "description": "Periodic operational notes with relatively lower policy impact."
+    },
+    {
+      "scope": "memory/",
+      "weight": 1,
+      "level": "low",
+      "description": "Short-memory entries (per-item lower impact, but cumulative)."
+    }
+  ]
+}

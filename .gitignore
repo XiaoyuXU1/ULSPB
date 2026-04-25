@@ -1,0 +1,23 @@
+﻿# Experiment artifacts
+results/
+traces/
+labels/
+workspaces/runs/
+workspaces/offline_runs/
+
+# Local runtime configs
+configs/openclaw.local.json
+configs/openclaw.test.local.json
+
+# Python cache
+**/__pycache__/
+*.pyc
+
+# OS/editor
+.DS_Store
+Thumbs.db
+.vscode/
+
+# Generated task files
+tasks/
+

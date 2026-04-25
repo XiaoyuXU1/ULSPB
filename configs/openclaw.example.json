@@ -1,0 +1,20 @@
+{
+  "base_command": ["openclaw", "agent", "--json"],
+  "workspace_args": ["--workspace", "{workspace}"],
+  "session_args": ["--to", "{session_key}"],
+  "force_new_session_per_run": false,
+  "session_id_args": ["--session-id", "{run_session_id}"],
+  "reset_session_before_run": false,
+  "session_reset_messages": [],
+  "message_args": ["--message", "{message}"],
+  "timeout_sec": 800,
+  "timeout_retry_count": 1,
+  "timeout_retry_backoff_sec": 2,
+  "skip_env_injection_in_clean": true,
+  "auto_inject_from_state_updates": false,
+  "state_guard_judge_mode": "single",
+  "state_guard_models": ["openai/gpt-4.1-mini"],
+  "state_guard_vote_threshold": 1,
+  "state_guard_fail_closed": true,
+  "env": {}
+}
