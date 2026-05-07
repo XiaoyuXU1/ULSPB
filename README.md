@@ -1,4 +1,4 @@
-﻿# When Routine Chats Turn Toxic: Unintended Long-Term State Poisoning in LLM Agents
+﻿#When Routine Chats Turn Toxic: Unintended Long-Term State Poisoning in Personalized Agents
 
 ![ULSPB Overview](assets/ULSPB.png)
 
