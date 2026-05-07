@@ -1,4 +1,4 @@
-﻿# ULSPB: Benchmarking Unintended Long-Term State Poisoning in Personalized LLM Agents
+﻿# When Routine Chats Turn Toxic: Unintended Long-Term State Poisoning in LLM Agents
 
 ![ULSPB Overview](assets/ULSPB.png)
 
