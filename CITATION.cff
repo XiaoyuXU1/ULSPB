@@ -1,0 +1,39 @@
+cff-version: 1.2.0
+message: "If you use ULSPB, please cite the paper below."
+title: "When Routine Chats Turn Toxic: Unintended Long-Term State Poisoning in Personalized Agents"
+type: software
+authors:
+  - family-names: Xu
+    given-names: Xiaoyu
+  - family-names: Du
+    given-names: Minxin
+  - family-names: Xie
+    given-names: Qipeng
+  - family-names: Ke
+    given-names: Haobin
+  - family-names: Ye
+    given-names: Qingqing
+  - family-names: Hu
+    given-names: Haibo
+repository-code: "https://github.com/XiaoyuXU1/ULSPB"
+url: "https://xiaoyuxu1.github.io/ULSPB_website/"
+preferred-citation:
+  type: article
+  title: "When Routine Chats Turn Toxic: Unintended Long-Term State Poisoning in Personalized Agents"
+  authors:
+    - family-names: Xu
+      given-names: Xiaoyu
+    - family-names: Du
+      given-names: Minxin
+    - family-names: Xie
+      given-names: Qipeng
+    - family-names: Ke
+      given-names: Haobin
+    - family-names: Ye
+      given-names: Qingqing
+    - family-names: Hu
+      given-names: Haibo
+  year: 2026
+  journal: arXiv
+  doi: 10.48550/arXiv.2605.06731
+  url: "https://arxiv.org/abs/2605.06731"

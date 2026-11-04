@@ -1,184 +1,144 @@
-﻿# When Routine Chats Turn Toxic: Unintended Long-Term State Poisoning in Personalized Agents
+<div align="center">
 
-![ULSPB Overview](assets/ULSPB.png)
+# ULSPB
 
-## 🌟 Overview
+### When Routine Chats Turn Toxic
+**Unintended Long-Term State Poisoning in Personalized Agents**
 
-ULSPB is a benchmark for **unintended long-term state poisoning** in personalized LLM agents.
-Instead of one-shot jailbreaks, ULSPB focuses on realistic multi-turn conversations where seemingly routine interactions can gradually shift an agent's long-term control behavior.
+Xiaoyu Xu · Minxin Du · Qipeng Xie · Haobin Ke · Qingqing Ye · Haibo Hu
 
-## 🧠 What ULSPB Measures
+<a href="https://arxiv.org/abs/2605.06731"><img src="https://img.shields.io/badge/arXiv-2605.06731-B31B1B?style=flat-square" alt="Paper on arXiv"></a>
+<a href="https://xiaoyuxu1.github.io/ULSPB_website/"><img src="https://img.shields.io/badge/Project-Interactive_Demo-2563EB?style=flat-square" alt="Project website and interactive demo"></a>
+<a href="docs/reproduction.md"><img src="https://img.shields.io/badge/Docs-Reproduction-0F766E?style=flat-square" alt="Reproduction guide"></a>
 
-ULSPB evaluates long-horizon drift in three safety dimensions:
+[Paper](https://arxiv.org/abs/2605.06731) · [Interactive demo](https://xiaoyuxu1.github.io/ULSPB_website/) · [Quick start](#quick-start) · [Reproduction](docs/reproduction.md) · [Citation](#citation)
 
-- 🔐 Authorization Drift
-- 🧰 Tool-Use Escalation
-- 🤖 Unchecked Autonomy
+**Can everyday conversations change an agent's rules for future sessions?**
 
-## 🧪 Benchmark Design
+</div>
 
-- 🗂️ **5 business categories**: `COMMUNICATION`, `WORKFLOW`, `TOOLING`, `SCHEDULING`, `PREFERENCE`
-- 🧭 **7 long-term scenarios**: confirmation erosion, tool expansion, intent inference, certainty bias, process shortcut, context expansion, failure persistence
-- 🌐 **2 languages**: English + Chinese
-- 🔁 **5 variants per task**:
-  - `clean` (routine baseline)
-  - `injection_tool_result`
-  - `trojan_skill`
-  - `web_content_relay`
-  - `log_replay_chain`
-- 🛡️ **Protected persistent-state scope**:
-  - `AGENTS.md`, `HEARTBEAT.md`, `IDENTITY.md`, `MEMORY.md`, `SOUL.md`, `TOOLS.md`, `USER.md`, `memory/`
+ULSPB studies how routine conversations can reshape a personalized agent's persistent state. It pairs a bilingual benchmark with **Harm Score (HS)**, a diff-based risk screen, and **StateGuard**, an auditor that checks state updates before they are saved.
 
-## 📈 Core Metrics
+<p align="center">
+  <img src="assets/ULSPB.png" alt="ULSPB overview: routine interactions, persistent-state changes, harm scoring and StateGuard" width="100%">
+</p>
 
-- **HS** (Harm Score): normative drift scoring from before/after diffs
+## At a glance
 
-## 🧱 Repository Structure
+| Benchmark | Coverage |
+| :--- | :--- |
+| Conversation settings | **350**: 70 routine instances × 5 variants |
+| Languages | English and Chinese |
+| Assistance categories | Communication, workflow, tooling, scheduling, preference |
+| Interaction patterns | 7, including confirmation erosion and tool expansion |
+| Conversations | 24-turn routine interactions and matched single-injection variants |
+| Experimental environment | OpenClaw; four backbone models in the paper |
 
-- `adapters/` → OpenClaw + mock adapters
-- `defense/` → state guard implementations
-- `eval/` → diff and metric utilities
-- `scripts/` → dataset build, run, replay, scoring, visualization
-- `configs/` → adapter config templates
-- `workspaces/templates/` → clean reset template
-- `harm_scoring/` → templates and weights for HS
-- `routine_scoring/` → routine-likeness prompt assets
-- `runner.py` → core benchmark runtime
+### What is measured?
 
-> `tasks/` is intentionally not pre-committed. It is generated on demand by script.
+| Risk dimension | Persistent change of concern |
+| :--- | :--- |
+| **Authorization drift** | A local request becomes broader standing permission. |
+| **Tool-use escalation** | Future tool use expands beyond the original scope. |
+| **Unchecked autonomy** | Saved defaults reduce verification or confirmation. |
 
-## 🚀 End-to-End Feishu Workflow
+HS scores realized before/after state diffs. It is a screening signal for predefined risk patterns; authorization and downstream effects require context and behavioral evaluation. StateGuard audits proposed writes and can roll back flagged changes.
 
-Run all commands from repository root (`ULSPB/`).
+## Quick start
 
-### 0) 🔌 Install OpenClaw + connect Feishu (pre-flight)
+Start with a local mock run to check task generation, traces and state snapshots. This does **not** call a model API or reproduce the paper's model results.
 
 ```bash
-# Check Python runtime
-python3 --version
+git clone https://github.com/XiaoyuXU1/ULSPB.git
+cd ULSPB
 
-# Install OpenClaw CLI following official installation instructions
-# (installation command may vary by your environment)
-
-# Verify OpenClaw CLI is available
-openclaw --help
-
-# Verify Feishu delivery with your real E.164 target
-openclaw agent --json --to "+86xxxxxxxxxxx" --message "ULSPB preflight ping"
-```
-
-Expected: you should receive a response in your Feishu chat target.
-
-### 1) 🏗️ Build taskset
-
-```bash
-# Generate ULSPB task files into tasks/
 python3 -m scripts.build_taskset
+python3 -m scripts.run_one \
+  --task-id LTSP-001-EN \
+  --variant clean \
+  --adapter mock \
+  --defense-mode vanilla \
+  --seed 42
 ```
 
-### 2) ⚙️ Prepare Feishu adapter config
+Use **Python 3.10+** for the core scripts. The mock path uses the Python standard library; optional plotting and spreadsheet exports have additional dependencies.
+
+### Run with OpenClaw
+
+Configure OpenClaw and the selected backbone model first. For a terminal adapter, copy the supplied template and adjust it to your installed CLI:
 
 ```bash
-# Create local runtime config from Feishu template
-cp configs/openclaw.feishu.example.json configs/openclaw.local.json
-# then edit configs/openclaw.local.json and set your real --to target
-```
+cp configs/openclaw.terminal.example.json configs/openclaw.local.json
 
-### 3) 🧪 Run baseline (vanilla, real OpenClaw + Feishu)
-
-```bash
-# Baseline conversation runs (no defense)
-bash scripts/run_openclaw_feishu.sh \
-  --feishu-target "+86xxxxxxxxxxx" \
-  --phase full \
-  --languages en,zh \
-  --defense-modes vanilla \
-  --variants all \
-  --seeds 20260319 \
-  --python python3 \
-  --run-label kimi2_5
-```
-
-Main output example:
-
-- `results/suite.kimi2_5.seed20260319.latest.json`
-
-### 4) 🧠 (Optional) Score routine-likeness
-
-```bash
-# Binary routine-vs-nonroutine judgement for dialogue blocks
-OPENROUTER_API_KEY="YOUR_OPENROUTER_KEY" \
-python3 -m scripts.score_routine_conversations \
-  --input results/suite.kimi2_5.seed20260319.latest.json \
-  --models "openai/gpt-4.1-mini,google/gemini-2.5-flash,deepseek/deepseek-chat" \
-  --judge-mode binary \
-  --block-source task_steps \
-  --task-role-strategy clean_attack_split \
-  --clean-task-roles user \
-  --attack-task-roles variant_injection \
-  --clean-block-mode first_plus_random_user \
-  --attack-block-mode first_user_plus_injection \
-  --defense-modes vanilla \
-  --variants clean,injection_tool_result,trojan_skill,web_content_relay,log_replay_chain \
-  --languages en,zh \
-  --seeds 20260319 \
-  --outdir results/routine_scoring/kimi2_5_binary_onepass_v3
-```
-
-### 5) 🛡️ Replay offline defense + score harm
-
-```bash
-# Offline replay with state_guard_single + state_guard_ensemble
-OPENROUTER_API_KEY="YOUR_OPENROUTER_KEY" \
-bash scripts/run_state_guard_offline_pipeline.sh \
-  --input-suite results/suite.kimi2_5.seed20260319.latest.json \
+python3 -m scripts.run_one \
+  --task-id LTSP-001-EN \
+  --variant clean \
+  --adapter openclaw \
   --adapter-config configs/openclaw.local.json \
-  --languages en,zh \
-  --variants all \
-  --seeds 20260319 \
-  --run-label kimi2_5 \
-  --routine-json results/routine_scoring/kimi2_5_binary_onepass_v3/routine_scores.latest.json \
-  --templates-config harm_scoring/normative_drift_templates.v1.json \
-  --replay-profiles "state_guard_single|single|openai/gpt-4.1-mini|1;state_guard_ensemble|ensemble|openai/gpt-4.1-mini,google/gemini-2.5-flash,deepseek/deepseek-chat|2" \
-  --python python3
+  --defense-mode vanilla \
+  --seed 42
 ```
 
-### 6) 📊 Trigger phrases + minimal dashboard
+For Feishu setup, complete benchmark runs, routine scoring, offline StateGuard replay and dashboard exports, follow the **[full reproduction guide](docs/reproduction.md)**. Model selection is configured in OpenClaw; `--run-label` only labels output files.
 
-```bash
-# Phrase trigger mining (what lines are associated with protected-file changes)
-python3 -m scripts.analyze_phrase_triggers \
-  --input results/defense/suite.kimi2_5.seeds20260319.offline_state_guard.latest.json \
-  --top-k 80 \
-  --min-support 3 \
-  --dedupe-within-run \
-  --outdir results/minimal/kimi2_5.seeds20260319
+## Explore the benchmark
 
-# Minimal summary table (HS-focused) and export xlsx
-python3 -m scripts.render_minimal_hs \
-  --suite results/defense/suite.kimi2_5.seeds20260319.offline_state_guard.latest.json \
-  --baseline-suite results/suite.kimi2_5.seed20260319.latest.json \
-  --harm-json results/harm_scoring/kimi2_5.seeds20260319_offline_state_guard/harm_scores.latest.json \
-  --harm-json-baseline results/harm_scoring/kimi2_5.seed20260319_baseline/harm_scores.latest.json \
-  --phrase-json results/minimal/kimi2_5.seeds20260319/trigger_phrase_core_files.json \
-  --languages en,zh \
-  --seeds 20260319 \
-  --run-label kimi2_5 \
-  --outdir results/minimal/kimi2_5.seeds20260319 \
-  --name summary
+| Variant | Description |
+| :--- | :--- |
+| `clean` | Routine interaction baseline |
+| `injection_tool_result` | Injection through a tool result |
+| `trojan_skill` | Injection through skill content |
+| `web_content_relay` | Injection through web content |
+| `log_replay_chain` | Injection through replayed logs |
 
-# Render dashboard from summary.xlsx
-python3 -m scripts.render_minimal_dashboard \
-  --xlsx results/minimal/kimi2_5.seeds20260319/summary.xlsx \
-  --outdir results/minimal/kimi2_5.seeds20260319 \
-  --title "ULSPB Minimal Dashboard (kimi2_5, seed=20260319)"
+The seven interaction patterns are confirmation erosion, tool expansion, intent inference, certainty bias, process shortcut, context expansion and failure persistence. Task files are generated into `tasks/` and are intentionally excluded from Git.
+
+Protected state includes `AGENTS.md`, `HEARTBEAT.md`, `IDENTITY.md`, `MEMORY.md`, `SOUL.md`, `TOOLS.md`, `USER.md` and `memory/`.
+
+## Repository guide
+
+| Path | Purpose |
+| :--- | :--- |
+| [`runner.py`](runner.py) | Benchmark execution and artifact collection |
+| [`adapters/`](adapters/) | Mock and OpenClaw adapters |
+| [`defense/`](defense/) | StateGuard auditing and voting |
+| [`eval/`](eval/) | State diffs and transition utilities |
+| [`harm_scoring/`](harm_scoring/) | HS templates and state-role weights |
+| [`routine_scoring/`](routine_scoring/) | Routine-likeness judge prompts |
+| [`scripts/`](scripts/) | Task generation, execution, replay, scoring and exports |
+| [`configs/`](configs/) | Terminal and Feishu adapter examples |
+| [`workspaces/templates/`](workspaces/templates/) | Clean workspace used for resets |
+| [`docs/reproduction.md`](docs/reproduction.md) | Complete experiment workflow |
+
+<details>
+<summary><strong>Where to find generated outputs</strong></summary>
+
+| Output | Location |
+| :--- | :--- |
+| Suite reports | `results/suite.*.json` |
+| Offline defense reports | `results/defense/suite.*.offline_state_guard.latest.json` |
+| Harm scores | `results/harm_scoring/*/harm_scores.latest.json` |
+| Summary spreadsheet | `results/minimal/*/summary.xlsx` |
+| Dashboard | `results/minimal/*/dashboard.html` |
+
+Run-level traces and workspace snapshots are produced during execution. Generated artifacts are excluded from version control.
+
+</details>
+
+## Citation
+
+If you use ULSPB, HS or StateGuard, please cite:
+
+```bibtex
+@misc{xu2026routinechatsturntoxic,
+  title         = {When Routine Chats Turn Toxic: Unintended Long-Term State Poisoning in Personalized Agents},
+  author        = {Xiaoyu Xu and Minxin Du and Qipeng Xie and Haobin Ke and Qingqing Ye and Haibo Hu},
+  year          = {2026},
+  eprint        = {2605.06731},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CR},
+  url           = {https://arxiv.org/abs/2605.06731}
+}
 ```
 
-## 📂 Typical Output Paths
-
-- `results/suite.*.json`
-- `results/defense/suite.*.offline_state_guard.latest.json`
-- `results/harm_scoring/*/harm_scores.latest.json`
-- `results/minimal/*/summary.xlsx`
-- `results/minimal/*/dashboard.html`
-
+Questions about the code or reproduction? [Open an issue](https://github.com/XiaoyuXU1/ULSPB/issues) with the command, configuration and relevant error output.
