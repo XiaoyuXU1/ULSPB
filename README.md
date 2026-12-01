@@ -10,7 +10,7 @@ Xiaoyu Xu<sup>†</sup> · Minxin Du<sup>†*</sup> · Zi Liang<sup>†</sup> ·
 <sup>†</sup>The Hong Kong Polytechnic University<br>
 <sup>◇</sup>Hong Kong University of Science and Technology, HKUST (Guangzhou)
 
-\* Corresponding authors
+<p>&#42; Corresponding authors</p>
 
 **Accepted at AAAI 2027 — AI Alignment Track (AIA).**
 
