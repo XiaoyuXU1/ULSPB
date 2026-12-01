@@ -5,7 +5,12 @@
 ### When Routine Chats Turn Toxic
 **Unintended Long-Term State Poisoning in Personalized Agents**
 
-Xiaoyu Xu · Minxin Du · Zi Liang · Qipeng Xie · Haobin Ke · Qingqing Ye · Haibo Hu
+Xiaoyu Xu<sup>†</sup> · Minxin Du<sup>†*</sup> · Zi Liang<sup>†</sup> · Qipeng Xie<sup>◇</sup> · Haobin Ke<sup>†</sup> · Qingqing Ye<sup>†</sup> · Haibo Hu<sup>†*</sup>
+
+<sup>†</sup>The Hong Kong Polytechnic University<br>
+<sup>◇</sup>Hong Kong University of Science and Technology, HKUST (Guangzhou)
+
+\* Corresponding authors
 
 **Accepted at AAAI 2027 — AI Alignment Track (AIA).**
 
