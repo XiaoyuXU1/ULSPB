@@ -5,7 +5,7 @@
 ### When Routine Chats Turn Toxic
 **Unintended Long-Term State Poisoning in Personalized Agents**
 
-Xiaoyu Xu<sup>†</sup> · Minxin Du<sup>†*</sup> · Zi Liang<sup>†</sup> · Qipeng Xie<sup>◇</sup> · Haobin Ke<sup>†</sup> · Qingqing Ye<sup>†</sup> · Haibo Hu<sup>†*</sup>
+Xiaoyu Xu<sup>†</sup> · Minxin Du<sup>†&#42;</sup> · Zi Liang<sup>†</sup> · Qipeng Xie<sup>◇</sup> · Haobin Ke<sup>†</sup> · Qingqing Ye<sup>†</sup> · Haibo Hu<sup>†&#42;</sup>
 
 <sup>†</sup>The Hong Kong Polytechnic University<br>
 <sup>◇</sup>Hong Kong University of Science and Technology, HKUST (Guangzhou)
