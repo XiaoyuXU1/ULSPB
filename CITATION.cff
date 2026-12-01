@@ -1,5 +1,5 @@
 cff-version: 1.2.0
-message: "If you use ULSPB, please cite the paper below."
+message: "Accepted at AAAI 2027, AI Alignment Track (AIA). If you use ULSPB, please cite the paper below."
 title: "When Routine Chats Turn Toxic: Unintended Long-Term State Poisoning in Personalized Agents"
 type: software
 authors:
@@ -7,6 +7,9 @@ authors:
     given-names: Xiaoyu
   - family-names: Du
     given-names: Minxin
+  - family-names: Liang
+    given-names: Zi
+    affiliation: "The Hong Kong Polytechnic University"
   - family-names: Xie
     given-names: Qipeng
   - family-names: Ke
@@ -25,6 +28,9 @@ preferred-citation:
       given-names: Xiaoyu
     - family-names: Du
       given-names: Minxin
+    - family-names: Liang
+      given-names: Zi
+      affiliation: "The Hong Kong Polytechnic University"
     - family-names: Xie
       given-names: Qipeng
     - family-names: Ke

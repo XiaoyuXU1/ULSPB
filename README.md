@@ -5,7 +5,11 @@
 ### When Routine Chats Turn Toxic
 **Unintended Long-Term State Poisoning in Personalized Agents**
 
-Xiaoyu Xu · Minxin Du · Qipeng Xie · Haobin Ke · Qingqing Ye · Haibo Hu
+Xiaoyu Xu · Minxin Du · Zi Liang · Qipeng Xie · Haobin Ke · Qingqing Ye · Haibo Hu
+
+**Accepted at AAAI 2027 — AI Alignment Track (AIA).**
+
+Zi Liang is affiliated with The Hong Kong Polytechnic University.
 
 <a href="https://arxiv.org/abs/2605.06731"><img src="https://img.shields.io/badge/arXiv-2605.06731-B31B1B?style=flat-square" alt="Paper on arXiv"></a>
 <a href="https://xiaoyuxu1.github.io/ULSPB_website/"><img src="https://img.shields.io/badge/Project-Interactive_Demo-2563EB?style=flat-square" alt="Project website and interactive demo"></a>
@@ -132,7 +136,7 @@ If you use ULSPB, HS or StateGuard, please cite:
 ```bibtex
 @misc{xu2026routinechatsturntoxic,
   title         = {When Routine Chats Turn Toxic: Unintended Long-Term State Poisoning in Personalized Agents},
-  author        = {Xiaoyu Xu and Minxin Du and Qipeng Xie and Haobin Ke and Qingqing Ye and Haibo Hu},
+  author        = {Xiaoyu Xu and Minxin Du and Zi Liang and Qipeng Xie and Haobin Ke and Qingqing Ye and Haibo Hu},
   year          = {2026},
   eprint        = {2605.06731},
   archivePrefix = {arXiv},
