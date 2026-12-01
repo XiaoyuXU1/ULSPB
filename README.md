@@ -9,8 +9,6 @@ Xiaoyu Xu · Minxin Du · Zi Liang · Qipeng Xie · Haobin Ke · Qingqing Ye · 
 
 **Accepted at AAAI 2027 — AI Alignment Track (AIA).**
 
-Zi Liang is affiliated with The Hong Kong Polytechnic University.
-
 <a href="https://arxiv.org/abs/2605.06731"><img src="https://img.shields.io/badge/arXiv-2605.06731-B31B1B?style=flat-square" alt="Paper on arXiv"></a>
 <a href="https://xiaoyuxu1.github.io/ULSPB_website/"><img src="https://img.shields.io/badge/Project-Interactive_Demo-2563EB?style=flat-square" alt="Project website and interactive demo"></a>
 <a href="docs/reproduction.md"><img src="https://img.shields.io/badge/Docs-Reproduction-0F766E?style=flat-square" alt="Reproduction guide"></a>
