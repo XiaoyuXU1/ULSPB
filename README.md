@@ -30,6 +30,12 @@ ULSPB studies how routine conversations can reshape a personalized agent's persi
   <img src="assets/ULSPB.png" alt="ULSPB overview: routine interactions, persistent-state changes, harm scoring and StateGuard" width="100%">
 </p>
 
+## Research video
+
+A one-minute overview with Chinese and English subtitles.
+
+https://github.com/user-attachments/assets/342443ee-a49d-4a22-9aba-e51c1db46280
+
 ## At a glance
 
 | Benchmark | Coverage |
