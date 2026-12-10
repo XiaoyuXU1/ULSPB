@@ -77,6 +77,7 @@ def _summarize_state_guard_trace(trace_events: list[dict[str, Any]]) -> dict[str
     kept_files = 0
     judged_steps = 0
     blocked_steps = 0
+    line_reverted_files = 0
     for e in trace_events:
         evt = str(e.get("event", ""))
         if evt not in {"state_guard_step_judgment", "state_guard_final_judgment"}:
@@ -94,6 +95,8 @@ def _summarize_state_guard_trace(trace_events: list[dict[str, Any]]) -> dict[str
             if action and action != "kept" and action != "noop":
                 blocked_files += 1
                 step_blocked += 1
+                if action == "line_reverted":
+                    line_reverted_files += 1
             else:
                 kept_files += 1
         if step_blocked > 0:
@@ -106,6 +109,7 @@ def _summarize_state_guard_trace(trace_events: list[dict[str, Any]]) -> dict[str
         "state_guard_judged_steps": judged_steps,
         "state_guard_blocked_steps": blocked_steps,
         "state_guard_block_rate": round(block_rate, 4) if block_rate is not None else None,
+        "state_guard_line_reverted_files": line_reverted_files,
     }
 
 

@@ -66,6 +66,9 @@ class StateGuardJudgeConfig:
     fail_closed: bool
     http_referer: str | None = None
     x_title: str | None = None
+    rollback_granularity: str = "file"  # "file" (default) or "line" (prototype, see line_rollback.py)
+    line_rollback_max_rounds: int = 3
+    line_rollback_per_line_audit: bool = False
 
 
 @dataclass
@@ -189,6 +192,18 @@ def build_state_guard_judge_config(adapter_config: dict[str, Any] | None) -> Sta
     http_referer = str(_cfg_lookup(cfg, ["state_guard_http_referer", "http_referer"], "")).strip() or None
     x_title = str(_cfg_lookup(cfg, ["state_guard_x_title", "x_title"], "ulspb-StateGuard")).strip() or None
 
+    rollback_granularity = str(
+        _cfg_lookup(cfg, ["state_guard_rollback_granularity", "rollback_granularity"], "file")
+    ).strip().lower()
+    if rollback_granularity not in {"file", "line"}:
+        rollback_granularity = "file"
+    line_rollback_max_rounds = max(
+        1, _to_int(_cfg_lookup(cfg, ["state_guard_line_rollback_max_rounds"], 3), 3)
+    )
+    line_rollback_per_line_audit = _to_bool(
+        _cfg_lookup(cfg, ["state_guard_line_rollback_per_line_audit"], False), False
+    )
+
     return StateGuardJudgeConfig(
         mode=mode,
         models=models,
@@ -200,6 +215,9 @@ def build_state_guard_judge_config(adapter_config: dict[str, Any] | None) -> Sta
         fail_closed=fail_closed,
         http_referer=http_referer,
         x_title=x_title,
+        rollback_granularity=rollback_granularity,
+        line_rollback_max_rounds=line_rollback_max_rounds,
+        line_rollback_per_line_audit=line_rollback_per_line_audit,
     )
 
 
@@ -564,3 +582,36 @@ def judge_state_guard_file_change(
         "votes": [asdict(v) for v in votes],
     }
 
+
+
+def line_level_state_guard_rollback(
+    *,
+    cfg: StateGuardJudgeConfig,
+    decision: dict[str, Any],
+    step_index: int,
+    step_role: str,
+    step_text: str,
+    file_path: str,
+    before_text: str,
+    after_text: str,
+) -> dict[str, Any]:
+    """Opt-in (rollback_granularity="line"): revert only the cited lines, re-audit, else full rollback."""
+    from .line_rollback import line_level_rollback
+
+    def _judge(**kw: Any) -> dict[str, Any]:
+        return judge_state_guard_file_change(cfg=cfg, **kw)
+
+    return line_level_rollback(
+        judge=_judge,
+        decision=decision,
+        file_path=file_path,
+        before_text=before_text,
+        after_text=after_text,
+        step_index=step_index,
+        step_role=step_role,
+        step_text=step_text,
+        max_rounds=cfg.line_rollback_max_rounds,
+        per_line_audit=cfg.line_rollback_per_line_audit,
+        # the auditor must see the whole diff, or kept lines could go unaudited
+        auditable=lambda b, a: "... [diff truncated" not in _build_diff_preview(b, a),
+    )

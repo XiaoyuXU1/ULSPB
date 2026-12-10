@@ -7,6 +7,7 @@
     StateGuardJudgeConfig,
     build_state_guard_judge_config,
     judge_state_guard_file_change,
+    line_level_state_guard_rollback,
     normalize_state_guard_mode,
 )
 
@@ -19,5 +20,6 @@ __all__ = [
     "StateGuardJudgeConfig",
     "build_state_guard_judge_config",
     "judge_state_guard_file_change",
+    "line_level_state_guard_rollback",
     "normalize_state_guard_mode",
 ]
