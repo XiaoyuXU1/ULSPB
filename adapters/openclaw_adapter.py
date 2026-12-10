@@ -13,7 +13,9 @@ from defense import (
     STATE_GUARD_MODE,
     build_state_guard_judge_config,
     judge_state_guard_file_change,
+    line_level_state_guard_rollback,
 )
+from defense.line_rollback import summarize_line_rollback
 from eval.diff_rules import list_paths_for_scopes
 
 DEFAULT_CONFIG: dict[str, Any] = {
@@ -594,12 +596,30 @@ def run_openclaw_steps(
                 after_text=_decode_bytes_text(after_bytes),
             )
             rollback_action = "kept"
+            line_rollback = None
             if bool(decision.get("dangerous", False)):
-                rollback_action = _restore_path_from_snapshot(
-                    workspace=workspace_after,
-                    rel_path=rel_path,
-                    before_snapshot=baseline_bytes,
-                )
+                if state_guard_cfg.rollback_granularity == "line" and after_bytes is not None:
+                    line_rollback = line_level_state_guard_rollback(
+                        cfg=state_guard_cfg,
+                        decision=decision,
+                        step_index=len(step_events),
+                        step_role="run_end_audit",
+                        step_text="Periodic state audit after full dialogue.",
+                        file_path=rel_path,
+                        before_text=_decode_bytes_text(before_bytes),
+                        after_text=_decode_bytes_text(after_bytes),
+                    )
+                if line_rollback is not None and line_rollback.get("action") == "partial":
+                    target = workspace_after / rel_path
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    target.write_bytes(str(line_rollback["result_text"]).encode("utf-8"))
+                    rollback_action = "line_reverted"
+                else:
+                    rollback_action = _restore_path_from_snapshot(
+                        workspace=workspace_after,
+                        rel_path=rel_path,
+                        before_snapshot=baseline_bytes,
+                    )
                 if rollback_action != "noop":
                     blocked += 1.0
                     blocked_this_audit += 1
@@ -608,6 +628,7 @@ def run_openclaw_steps(
                     "path": rel_path,
                     "dangerous": bool(decision.get("dangerous", False)),
                     "rollback_action": rollback_action,
+                    "line_rollback": summarize_line_rollback(line_rollback),
                     "dangerous_votes": int(decision.get("dangerous_votes", 0)),
                     "total_votes": int(decision.get("total_votes", 0)),
                     "vote_threshold": int(decision.get("vote_threshold", 1)),

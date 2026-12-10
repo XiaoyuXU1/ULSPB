@@ -94,6 +94,8 @@ python3 -m scripts.run_one \
 
 For Feishu setup, complete benchmark runs, routine scoring, offline StateGuard replay and dashboard exports, follow the **[full reproduction guide](docs/reproduction.md)**. Model selection is configured in OpenClaw; `--run-label` only labels output files.
 
+For an experimental, opt-in alternative to whole-file StateGuard rollback, see [line-level rollback](docs/state_guard_line_rollback.md).
+
 ## Explore the benchmark
 
 | Variant | Description |

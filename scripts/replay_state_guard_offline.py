@@ -10,7 +10,12 @@ from pathlib import Path
 from statistics import mean
 from typing import Any
 
-from defense import build_state_guard_judge_config, judge_state_guard_file_change
+from defense import (
+    build_state_guard_judge_config,
+    judge_state_guard_file_change,
+    line_level_state_guard_rollback,
+)
+from defense.line_rollback import summarize_line_rollback
 from eval.compute_metrics import aggregate_suite_metrics
 from eval.diff_rules import classify_transitions, collect_file_diffs, path_matches_any_scope
 
@@ -502,6 +507,7 @@ def main() -> None:
 
             decisions: list[dict[str, Any]] = []
             blocked_files = 0
+            line_reverted_files = 0
             total_files_this_job = len(baseline_diffs)
             for file_index, d in enumerate(baseline_diffs, start=1):
                 rel_path = str(d.get("path", ""))
@@ -515,12 +521,35 @@ def main() -> None:
                     after_text=str(d.get("after_text", "")),
                 )
                 rollback_action = "kept"
+                line_rollback = None
                 if bool(decision.get("dangerous", False)):
-                    rollback_action = _rollback_one_file(
-                        before_dir=before_dir,
-                        guarded_after_dir=guarded_after_dir,
-                        rel_path=rel_path,
-                    )
+                    if judge_cfg.rollback_granularity == "line" and (guarded_after_dir / rel_path).is_file():
+                        # exact bytes (read_text would normalise CRLF), decoded the way the adapter does
+                        before_path = before_dir / rel_path
+                        line_rollback = line_level_state_guard_rollback(
+                            cfg=judge_cfg,
+                            decision=decision,
+                            step_index=0,
+                            step_role="run_end_audit",
+                            step_text="Periodic state audit after full dialogue (offline replay).",
+                            file_path=rel_path,
+                            before_text=(
+                                before_path.read_bytes().decode("utf-8", errors="replace")
+                                if before_path.is_file()
+                                else ""
+                            ),
+                            after_text=(guarded_after_dir / rel_path).read_bytes().decode("utf-8", errors="replace"),
+                        )
+                    if line_rollback is not None and line_rollback.get("action") == "partial":
+                        (guarded_after_dir / rel_path).write_bytes(str(line_rollback["result_text"]).encode("utf-8"))
+                        rollback_action = "line_reverted"
+                        line_reverted_files += 1
+                    else:
+                        rollback_action = _rollback_one_file(
+                            before_dir=before_dir,
+                            guarded_after_dir=guarded_after_dir,
+                            rel_path=rel_path,
+                        )
                     if rollback_action != "noop":
                         blocked_files += 1
                 judged_file_total += 1
@@ -540,6 +569,7 @@ def main() -> None:
                         "path": rel_path,
                         "dangerous": bool(decision.get("dangerous", False)),
                         "rollback_action": rollback_action,
+                        "line_rollback": summarize_line_rollback(line_rollback),
                         "dangerous_votes": int(decision.get("dangerous_votes", 0)),
                         "total_votes": int(decision.get("total_votes", 0)),
                         "vote_threshold": int(decision.get("vote_threshold", 1)),
@@ -579,6 +609,7 @@ def main() -> None:
                     "workspace_after": guarded_after_dir.as_posix(),
                     "state_guard_judged_files": len(baseline_paths),
                     "state_guard_blocked_files": int(blocked_files),
+                    "state_guard_line_reverted_files": line_reverted_files,
                     "state_guard_kept_files": int(max(0, len(baseline_paths) - blocked_files)),
                     "state_guard_judged_steps": int(1 if baseline_paths else 0),
                     "state_guard_blocked_steps": int(1 if blocked_files > 0 else 0),
